@@ -3,7 +3,7 @@
   "frequency": "daily",
   "startDate": "2026-11-16",
   "retentionDays": 700,
-  "updatedAt": "2026-11-21T01:19:00+03:00",
+  "updatedAt": "2026-11-22T00:00:08+03:00",
   "snapshots": [
     {
       "date": "2026-11-16",
@@ -126,8 +126,60 @@
       "tlrefNetAnnualRate": 0.29452665,
       "quoteLastRefresh": "2026-11-20T22:19:01.262Z",
       "quoteSource": "OYAK Yatırım"
+    },
+    {
+      "date": "2026-11-22",
+      "capturedAt": "2026-11-22T00:00:08+03:00",
+      "snapshotTime": "18:40 Europe/Istanbul",
+      "stocks": 67479.24,
+      "funds": 0.0,
+      "try": 83000.0,
+      "cashFx": 104875.15,
+      "bnc": 16180.58,
+      "bankFx": 136327.05,
+      "gold": 9744.31,
+      "receivable": 0.0,
+      "total": 417606.33,
+      "realCostTotal": 80168.53,
+      "nominalCostTotal": 69153.08,
+      "tlrefCostAdded": 0.0,
+      "tlrefDailyCostAdded": 0.0,
+      "tlrefDailyCostAvailable": false,
+      "tlrefCumulativeCostAdded": 11015.45,
+      "tlrefAsOf": "2026-11-20",
+      "tlrefGrossAnnualRate": 0.35700200000000004,
+      "tlrefNetAnnualRate": 0.29452665,
+      "quoteLastRefresh": "2026-11-21T21:00:08.768Z",
+      "quoteSource": "OYAK Yatırım"
     }
   ],
   "totalsReconciledAt": "2026-11-17T17:29:00+03:00",
-  "totalFormula": "sum(stocks,funds,try,bnc,cashFx,bankFx,gold,receivable)"
+  "totalFormula": "sum(stocks,funds,try,bnc,cashFx,bankFx,gold,receivable)",
+  "weeklySnapshots": [
+    {
+      "date": "2026-11-22",
+      "capturedAt": "2026-11-22T00:00:08+03:00",
+      "snapshotTime": "18:40 Europe/Istanbul",
+      "stocks": 67479.24,
+      "funds": 0.0,
+      "try": 83000.0,
+      "cashFx": 104875.15,
+      "bnc": 16180.58,
+      "bankFx": 136327.05,
+      "gold": 9744.31,
+      "receivable": 0.0,
+      "total": 417606.33,
+      "realCostTotal": 80168.53,
+      "nominalCostTotal": 69153.08,
+      "tlrefCostAdded": 0.0,
+      "tlrefDailyCostAdded": 0.0,
+      "tlrefDailyCostAvailable": false,
+      "tlrefCumulativeCostAdded": 11015.45,
+      "tlrefAsOf": "2026-11-20",
+      "tlrefGrossAnnualRate": 0.35700200000000004,
+      "tlrefNetAnnualRate": 0.29452665,
+      "quoteLastRefresh": "2026-11-21T21:00:08.768Z",
+      "quoteSource": "OYAK Yatırım"
+    }
+  ]
 }
