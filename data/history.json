@@ -3,7 +3,7 @@
   "frequency": "daily",
   "startDate": "2026-11-16",
   "retentionDays": 700,
-  "updatedAt": "2026-11-22T00:00:08+03:00",
+  "updatedAt": "2026-11-23T00:10:19+03:00",
   "snapshots": [
     {
       "date": "2026-11-16",
@@ -150,6 +150,31 @@
       "tlrefGrossAnnualRate": 0.35700200000000004,
       "tlrefNetAnnualRate": 0.29452665,
       "quoteLastRefresh": "2026-11-21T21:00:08.768Z",
+      "quoteSource": "OYAK Yatırım"
+    },
+    {
+      "date": "2026-11-23",
+      "capturedAt": "2026-11-23T00:10:19+03:00",
+      "snapshotTime": "18:40 Europe/Istanbul",
+      "stocks": 67479.24,
+      "funds": 0.0,
+      "try": 83000.0,
+      "cashFx": 104792.91,
+      "bnc": 16165.7,
+      "bankFx": 136248.08,
+      "gold": 9741.85,
+      "receivable": 0.0,
+      "total": 417427.78,
+      "realCostTotal": 80168.53,
+      "nominalCostTotal": 69153.08,
+      "tlrefCostAdded": 0.0,
+      "tlrefDailyCostAdded": 0.0,
+      "tlrefDailyCostAvailable": false,
+      "tlrefCumulativeCostAdded": 11015.45,
+      "tlrefAsOf": "2026-11-20",
+      "tlrefGrossAnnualRate": 0.35700200000000004,
+      "tlrefNetAnnualRate": 0.29452665,
+      "quoteLastRefresh": "2026-11-22T21:10:19.692Z",
       "quoteSource": "OYAK Yatırım"
     }
   ],
