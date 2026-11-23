@@ -8,7 +8,9 @@ on:
       - ".github/workflows/update-tlref.yml"
   schedule:
     # Borsa İstanbul daily TLREF data is published after 16:00 TSİ.
-    - cron: "15 13 * * 1-5"
+    # Daily: real-cost accrual must also run on weekends/holidays.
+    - cron: "15 13 * * *"
+    # Weekday retries allow the newly published BIST TLREF row to be picked up.
     - cron: "15 14 * * 1-5"
     - cron: "30 15 * * 1-5"
     - cron: "45 16 * * 1-5"
