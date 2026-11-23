@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-11-18",
+  "asOf": "2026-11-23",
   "source": "Manuel girilen bakiye verileri",
   "accounts": {
     "nkolay": {
@@ -65,13 +65,15 @@
     },
     "yapiKrediCreditCard": {
       "label": "Yapı Kredi kredi kartı",
-      "value": null,
-      "note": "Güncel borç bilinmiyor"
+      "value": 30569.6,
+      "paidThisMonth": 0,
+      "dueDate": "2026-11-30",
+      "note": "30 Kasım 2026 son ödeme tarihi"
     },
     "summary": {
       "paidThisMonth": 58000,
-      "remainingThisMonth": null,
-      "totalMonthly": null
+      "remainingThisMonth": 30569.6,
+      "totalMonthly": 88569.6
     }
   },
   "note": "Bakiye verileri Google Sheets kullanılmadan manuel güncellenir.",
