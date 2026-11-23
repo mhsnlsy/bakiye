@@ -154,6 +154,23 @@ def main():
     daily_cost_total = 0.0
     daily_cost_ready = True
 
+    # Self-heal TLREF accrual for the snapshot itself. The scheduled TLREF job
+    # normally updates positions before 18:40, but the snapshot must never write
+    # a false zero merely because that job was delayed or missed on a weekend.
+    historical_rates = {
+        row["date"]: float(row["rate"])
+        for row in (tlref.get("historical") or [])
+        if row.get("date") and row.get("rate") is not None
+    }
+    latest_tlref_rate = float(tlref.get("grossAnnualRate") or 0)
+
+    def rate_for_day(day):
+        key = day.isoformat()
+        if key in historical_rates:
+            return historical_rates[key]
+        prior = [k for k in historical_rates if k <= key]
+        return historical_rates[max(prior)] if prior else latest_tlref_rate
+
     for position in positions:
         symbol = position["symbol"]
         quantity = float(position.get("qty", 0) or 0)
@@ -165,11 +182,29 @@ def main():
 
         average_cost = float(position.get("avgCost", 0) or 0)
         real_cost = float(position.get("realCost", average_cost) or average_cost)
+        position_last_date = position.get("realCostUpdatedAt") or position.get("dailyTlrefCostUpdatedAt")
+        try:
+            last_date = datetime.fromisoformat(str(position_last_date)).date() if position_last_date else None
+        except ValueError:
+            last_date = None
+
+        if last_date and last_date < now.date():
+            for offset in range((now.date() - last_date).days):
+                accrual_day = last_date + timedelta(days=offset)
+                real_cost *= 1 + rate_for_day(accrual_day) * (1 - 0.175) / 365
+            last_accrual_day = now.date() - timedelta(days=1)
+            last_day_rate = rate_for_day(last_accrual_day)
+            daily_cost_for_position = real_cost - (
+                real_cost / (1 + last_day_rate * (1 - 0.175) / 365)
+            )
+            daily_cost_total += daily_cost_for_position * quantity
+        elif position.get("dailyTlrefCostUpdatedAt") == today:
+            daily_cost_total += float(position.get("dailyTlrefCostAdded", 0) or 0) * quantity
+        else:
+            daily_cost_ready = False
+
         nominal_cost_total += average_cost * quantity
         real_cost_total += real_cost * quantity
-        daily_cost_total += float(position.get("dailyTlrefCostAdded", 0) or 0) * quantity
-        if position.get("dailyTlrefCostUpdatedAt") != today:
-            daily_cost_ready = False
 
     try_value = sum(
         float(account.get("value", 0) or 0)
