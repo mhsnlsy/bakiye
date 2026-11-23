@@ -13,18 +13,12 @@ positions = json.loads(POSITIONS.read_text(encoding="utf-8"))
 tlref = json.loads(TLREF.read_text(encoding="utf-8"))
 
 today = datetime.now(ZoneInfo("Europe/Istanbul")).date()
-historical = {
-    date.fromisoformat(row["date"]): float(row["rate"])
-    for row in tlref.get("historical", [])
-    if row.get("date") and row.get("rate") is not None
-}
 latest_rate = float(tlref["grossAnnualRate"])
 
-def rate_for_day(day):
-    if day in historical:
-        return historical[day]
-    prior = [d for d in historical if d <= day]
-    return historical[max(prior)] if prior else latest_rate
+def rate_for_day(_day):
+    # TLREF opportunity cost accrues every calendar day using the latest
+    # published gross annual TLREF rate, regardless of weekday/weekend/holiday.
+    return latest_rate
 
 for p in positions:
     avg_cost = float(p.get("avgCost") or 0)
