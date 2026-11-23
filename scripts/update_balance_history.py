@@ -15,7 +15,8 @@ TLREF_FILE = Path("data/tlref.json")
 HISTORY_FILE = Path("data/history.json")
 RETENTION_DAYS = 700
 SNAPSHOT_WINDOW_START = (18, 35)
-SNAPSHOT_WINDOW_END = (19, 30)
+SNAPSHOT_WINDOW_END = (18, 45)
+SETTLE_DELAY_SECONDS = 5
 
 
 def load_json(path):
@@ -80,15 +81,24 @@ def main():
         and (now.hour, now.minute) <= SNAPSHOT_WINDOW_END
     )
     if not force and not within_window:
+        raise SystemExit(
+            f"Snapshot skipped: local time is {now:%Y-%m-%d %H:%M} Europe/Istanbul; "
+            "valid window is 18:35–18:45."
+        )
+    if force and not within_window:
         print(
-            f"Manual/late snapshot mode: local time is {now:%Y-%m-%d %H:%M} "
-            "Europe/Istanbul; using the current live valuation."
+            f"FORCE_SNAPSHOT is enabled outside the normal window at {now:%Y-%m-%d %H:%M} "
+            "Europe/Istanbul; this is recovery/test mode only."
         )
 
     today = now.date().isoformat()
 
     # Quotes must come from the live OYAK-backed Worker API; the repository's
     # data/quotes.json is only a seed file and must never be used for a snapshot.
+    # The dashboard needs a few seconds to finish its client-side valuation.
+    # Do not capture the first transient state: allow the live data layer to settle,
+    # then read the authoritative API values used by the dashboard.
+    time.sleep(SETTLE_DELAY_SECONDS)
     quotes_data = api_json("/api/quotes")
     if quotes_data.get("sourceUrl") != "OYAK Yatırım":
         raise SystemExit("Snapshot refused: live quote source is not OYAK Yatırım.")
