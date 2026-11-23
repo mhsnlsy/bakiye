@@ -157,19 +157,12 @@ def main():
     # Self-heal TLREF accrual for the snapshot itself. The scheduled TLREF job
     # normally updates positions before 18:40, but the snapshot must never write
     # a false zero merely because that job was delayed or missed on a weekend.
-    historical_rates = {
-        row["date"]: float(row["rate"])
-        for row in (tlref.get("historical") or [])
-        if row.get("date") and row.get("rate") is not None
-    }
     latest_tlref_rate = float(tlref.get("grossAnnualRate") or 0)
 
-    def rate_for_day(day):
-        key = day.isoformat()
-        if key in historical_rates:
-            return historical_rates[key]
-        prior = [k for k in historical_rates if k <= key]
-        return historical_rates[max(prior)] if prior else latest_tlref_rate
+    def rate_for_day(_day):
+        # The opportunity cost accrues on every calendar day. Use the latest
+        # published TLREF rate for every day, including weekends and holidays.
+        return latest_tlref_rate
 
     for position in positions:
         symbol = position["symbol"]
