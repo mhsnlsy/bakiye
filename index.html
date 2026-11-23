@@ -50,7 +50,7 @@ tr:last-child td{border-bottom:0}
 .state{font-size:11px;color:var(--muted)}
 .liability{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center}
 .liabilityItem{background:#13243a;border:1px solid var(--line);border-radius:11px;padding:12px}
-.liabilityItem span{display:block;color:var(--muted);font-size:11px}.liabilityItem strong{display:block;font-size:18px;margin-top:3px}
+.liabilityItem span{display:block;color:var(--muted);font-size:11px}.liabilityItem strong{display:block;font-size:18px;margin-top:3px}.liabilityDue{display:block;color:#8ab5ff;font-size:9px;margin-top:4px}
 .balanceLine{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 1px;border-bottom:1px solid rgba(38,59,85,.55)}
 .balanceLine:last-child{border:0}.lineName{font-size:12px}.lineMeta{font-size:10px;color:var(--muted)}
 .small{font-size:10px;color:var(--muted)}
@@ -215,7 +215,7 @@ body[data-app-ready="true"] #initialLoadScreen{display:none}
   <div class="liabilityItem"><span>Enpara kredi kartı · bu ay ödenen</span><strong id="enparaPaidValue">₺44.000,00</strong></div>
   <div class="liabilityItem"><span>Enpara kredi kartı · kalan</span><strong id="enparaRemainingValue">—</strong></div>
   <div class="liabilityItem"><span>Yapı Kredi kredi kartı · bu ay ödenen</span><strong id="yapiKrediPaidValue">₺0,00</strong></div>
-  <div class="liabilityItem"><span>Yapı Kredi kredi kartı · kalan</span><strong id="yapiKrediRemainingValue">—</strong></div>
+  <div class="liabilityItem"><span>Yapı Kredi kredi kartı · kalan</span><strong id="yapiKrediRemainingValue">—</strong><small class="liabilityDue" id="yapiKrediDueValue">Son ödeme: —</small></div>
   <div class="liabilityItem"><span>Kira · bu ay ödenen</span><strong id="rentPaidValue">₺14.000,00</strong></div>
   <div class="liabilityItem"><span>Bu ay toplam ödenen</span><strong id="paidObligationTotal">₺58.000,00</strong></div>
   <div class="liabilityItem"><span>Şu an kalan</span><strong id="remainingObligationTotal">—</strong></div>
@@ -429,8 +429,14 @@ function render(){
  document.getElementById("paidObligationTotal").textContent=fmt(x.paidObligations);
  document.getElementById("enparaPaidValue").textContent=fmt(Number(balanceData.monthlyObligations?.enparaCreditCard?.paidThisMonth)||0);
  document.getElementById("enparaRemainingValue").textContent="—";
- document.getElementById("yapiKrediPaidValue").textContent="₺0,00";
- document.getElementById("yapiKrediRemainingValue").textContent="—";
+ const yapiKredi=balanceData.monthlyObligations?.yapiKrediCreditCard||{};
+ document.getElementById("yapiKrediPaidValue").textContent=fmt(Number(yapiKredi.paidThisMonth)||0);
+ document.getElementById("yapiKrediRemainingValue").textContent=yapiKredi.value==null?"—":fmt(yapiKredi.value);
+ const yapiKrediDueEl=document.getElementById("yapiKrediDueValue");
+ if(yapiKrediDueEl){
+   const due=yapiKredi.dueDate?new Date(yapiKredi.dueDate+"T00:00:00"):null;
+   yapiKrediDueEl.textContent=due&&!Number.isNaN(due.getTime())?"Son ödeme: "+due.toLocaleDateString("tr-TR",{day:"2-digit",month:"long",year:"numeric"}):"Son ödeme: —";
+ }
  document.getElementById("rentPaidValue").textContent=fmt(Number(balanceData.monthlyObligations?.rent?.paidThisMonth)||0);
  const yapiKrediEl=document.getElementById("yapiKrediCardValue");
  if(yapiKrediEl) yapiKrediEl.textContent="—";
