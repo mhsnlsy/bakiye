@@ -167,7 +167,8 @@ body[data-app-ready="true"] #initialLoadScreen{display:none}
 <div class="grid" id="assetCards">
  <article class="card"><div class="cardhead"><span class="cardlabel">Hisseler</span><span class="cardicon">↗</span></div><div class="cardvalue" id="stocksValue">₺68.080,69</div><div class="cardfoot" id="stocksSub">6 hisse pozisyonu</div></article>
  <article class="card" id="fundsCard" style="display:none"><div class="cardhead"><span class="cardlabel">Yatırım fonları</span><span class="cardicon">◈</span></div><div class="cardvalue" id="fundsValue">₺0,00</div><div class="cardfoot">Midas portföyündeki fon pozisyonları</div></article>
- <article class="card"><div class="cardhead"><span class="cardlabel">Banka & TL bakiyeleri</span><span class="cardicon">₺</span></div><div class="cardvalue" id="tryValue">₺138.000,00</div><div class="cardfoot">N Kolay · Enpara · BNC · Nakit</div></article>
+ <article class="card"><div class="cardhead"><span class="cardlabel">Banka & TL bakiyeleri</span><span class="cardicon">₺</span></div><div class="cardvalue" id="tryValue">₺138.000,00</div><div class="cardfoot">N Kolay · Enpara · Nakit</div></article>
+ <article class="card"><div class="cardhead"><span class="cardlabel">BNC · Banka döviz</span><span class="cardicon">＄</span></div><div class="cardvalue" id="bncValue">—</div><div class="cardfoot" id="bncSub">USD</div><div class="fxCalc" id="bncCalc">Canlı kurla hesaplanıyor</div></article>
  <article class="card"><div class="cardhead"><span class="cardlabel">Nakit Döviz</span><span class="cardicon">＄</span></div><div class="cardvalue" id="cashFxValue">₺104.712,95</div><div class="cardfoot" id="cashFxSub">USD · EUR · GBP</div><div class="fxCalc" id="cashFxCalc">Güncel alış kurlarıyla hesaplanıyor</div></article><article class="card"><div class="cardhead"><span class="cardlabel">Banka Döviz</span><span class="cardicon">€</span></div><div class="cardvalue" id="bankFxValue">₺136.577,23</div><div class="cardfoot" id="bankFxSub">EUR</div><div class="fxCalc" id="bankFxCalc">Güncel alış kuruyla hesaplanıyor</div></article>
  <article class="card"><div class="cardhead"><span class="cardlabel">Altın toplamı</span><span class="cardicon">◇</span></div><div class="cardvalue goldtext" id="goldValue">₺10.504,23</div><div class="cardfoot" id="goldSub">1,70 g · Gram Altın</div><div class="fxCalc" id="goldUnitCalc">Gram fiyatı yükleniyor</div></article>
  <article class="card"><div class="cardhead"><span class="cardlabel">Tahmini alacaklar</span><span class="cardicon">＋</span></div><div class="cardvalue" id="receivableValue">₺0,00</div><div class="cardfoot">Henüz tahsil edilmemiş tutarlar</div></article>
@@ -487,6 +488,9 @@ function render(){
  const stocksSub=document.getElementById("stocksSub");
  if(stocksSub)stocksSub.textContent=x.rows.filter(r=>r.p.type!=="fund").length+" hisse pozisyonu";
  document.getElementById("tryValue").textContent=fmt(x.tryVal);
+ const bncValueEl=document.getElementById("bncValue");if(bncValueEl)bncValueEl.textContent=fmt(x.bncVal);
+ const bncCalcEl=document.getElementById("bncCalc");if(bncCalcEl)bncCalcEl.textContent=fxCalcText("bnc",fx);
+ const bncSubEl=document.getElementById("bncSub");if(bncSubEl)bncSubEl.textContent=Object.keys(balanceData.accounts?.bnc?.currencies||{}).join(" · ")||"Döviz";
  document.getElementById("cashFxValue").textContent=fmt(x.cashFx);
  document.getElementById("bankFxValue").textContent=fmt(x.bankFx);
  const cashFxCalcEl=document.getElementById("cashFxCalc"); if(cashFxCalcEl) cashFxCalcEl.textContent=fxCalcText("doviz",fx); const bankFxCalcEl=document.getElementById("bankFxCalc"); if(bankFxCalcEl) bankFxCalcEl.textContent=fxCalcText("bankaDoviz",fx);
