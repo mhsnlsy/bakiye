@@ -2,7 +2,7 @@ name: Deploy Bakiye to Cloudflare
 on:
   push:
     branches: [main]
-    paths: ["index.html","data/**","worker/**","wrangler.jsonc",".github/workflows/**"]
+    paths: ["index.html","data/**","worker/**","scripts/**","wrangler.jsonc",".github/workflows/**"]
   workflow_dispatch:
 
 jobs:
