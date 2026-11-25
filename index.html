@@ -167,7 +167,7 @@ body[data-app-ready="true"] #initialLoadScreen{display:none}
 <div class="grid" id="assetCards">
  <article class="card"><div class="cardhead"><span class="cardlabel">Borsa yatırımları</span><span class="cardicon">↗</span></div><div class="cardvalue" id="stocksValue">₺68.080,69</div><div class="cardfoot" id="stocksSub">6 borsa pozisyonu</div></article>
  <article class="card" id="fundsCard" style="display:none"><div class="cardhead"><span class="cardlabel">Yatırım fonları</span><span class="cardicon">◈</span></div><div class="cardvalue" id="fundsValue">₺0,00</div><div class="cardfoot">Midas portföyündeki fon pozisyonları</div></article>
- <article class="card"><div class="cardhead"><span class="cardlabel">Banka & TL bakiyeleri</span><span class="cardicon">₺</span></div><div class="cardvalue" id="tryValue">₺138.000,00</div><div class="cardfoot">N Kolay · Enpara · Nakit</div></article>
+ <article class="card"><div class="cardhead"><span class="cardlabel">Banka & TL bakiyeleri</span><span class="cardicon">₺</span></div><div class="cardvalue" id="tryValue">₺138.000,00</div><div class="cardfoot">N Kolay · Enpara · Midas · Nakit</div></article>
  <article class="card"><div class="cardhead"><span class="cardlabel">BNC · Banka döviz</span><span class="cardicon">＄</span></div><div class="cardvalue" id="bncValue">—</div><div class="cardfoot" id="bncSub">USD</div><div class="fxCalc" id="bncCalc">Canlı kurla hesaplanıyor</div></article>
  <article class="card"><div class="cardhead"><span class="cardlabel">Nakit Döviz</span><span class="cardicon">＄</span></div><div class="cardvalue" id="cashFxValue">₺104.712,95</div><div class="cardfoot" id="cashFxSub">USD · EUR · GBP</div><div class="fxCalc" id="cashFxCalc">Güncel alış kurlarıyla hesaplanıyor</div></article><article class="card"><div class="cardhead"><span class="cardlabel">Banka Döviz</span><span class="cardicon">€</span></div><div class="cardvalue" id="bankFxValue">₺136.577,23</div><div class="cardfoot" id="bankFxSub">EUR</div><div class="fxCalc" id="bankFxCalc">Güncel alış kuruyla hesaplanıyor</div></article>
  <article class="card"><div class="cardhead"><span class="cardlabel">Altın toplamı</span><span class="cardicon">◇</span></div><div class="cardvalue goldtext" id="goldValue">₺10.504,23</div><div class="cardfoot" id="goldSub">1,70 g · Gram Altın</div><div class="fxCalc" id="goldUnitCalc">Gram fiyatı yükleniyor</div></article>
@@ -564,7 +564,8 @@ function render(){
   ["Enpara","TL / Banka",fmt(Number(aa.enpara?.value)||0),true],
   ["Döviz","Döviz",fmt(x.cashFx),true,currencyLabel("doviz")],
   ["Banka döviz","Döviz",fmt(x.bankFx),true,currencyLabel("bankaDoviz")],
-  ["Midas","Midas (hisse/fon alt kırılımı)",fmt(x.portfolioValue),false],
+  ["Midas","TL / Aracı kurum",fmt(Number(aa.midas?.value)||0),true],
+  ["Midas portföyü","Hisse / Fon",fmt(x.portfolioValue),false],
   ["BNC","USD / Banka",fmt(x.bncVal),true,currencyLabel("bnc")],
   ["N Kolay Altın","Altın",goldAccountText,true,nfmt(Number(aa.nkolayAltin?.grams)||0)+" g"],
   ["Nakit","TL / Banka",fmt(Number(aa.nakit?.value)||0),true]
