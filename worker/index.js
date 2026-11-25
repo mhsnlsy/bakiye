@@ -49,14 +49,21 @@ function stockQuote(h,s){
  return {price:null,time:null};
 }
 function midasQuote(h,s){
- // Read the instrument-specific "Güncel Fiyat" box, not a generic
- // live-market list or another instrument's row.
+ // Extract only the value adjacent to the instrument page's "Güncel Fiyat" label.
+ // The currency sign can be a separate HTML node/entity, so match the number
+ // immediately before the label rather than requiring a literal ₺ character.
  const plain=text(h);
- const match=plain.match(/₺\s*([0-9][0-9.,]*)\s+Güncel\s+Fiyat\b/i);
- if(!match)return {price:null,time:null,error:"ALTINS1 Güncel Fiyat kutusu bulunamadı"};
- const price=num(match[1]);
+ const label=/Güncel\s+Fiyat\b/i;
+ const index=plain.search(label);
+ if(index<0)return {price:null,time:null,error:"ALTINS1 Güncel Fiyat kutusu bulunamadı"};
+ const before=plain.slice(Math.max(0,index-100),index);
+ const after=plain.slice(index+plain.slice(index).match(label)[0].length,index+plain.slice(index).match(label)[0].length+60);
+ const left=before.match(/([0-9][0-9.,]*)\s*$/);
+ const right=after.match(/^\s*(?:₺|TL)?\s*([0-9][0-9.,]*)/i);
+ const raw=left?.[1]||right?.[1]||null;
+ const price=raw==null?null:num(raw);
  const time=(plain.match(/Son güncelleme:\s*((?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)/i)||[])[1]||null;
- return {price:price!=null&&price>0?price:null,time,error:price!=null&&price>0?null:"Güncel Fiyat değeri okunamadı"};
+ return {price:price!=null&&price>0?price:null,time,error:price!=null&&price>0?null:"Güncel Fiyat kutusundaki sayısal değer okunamadı"};
 }
 function fx(h,c){const rows=cells(h),target=String(c).trim().toUpperCase();for(const r of rows){const i=r.findIndex(x=>x.trim().toUpperCase().startsWith(target+" "));if(i>=0){for(let j=i+1;j<r.length;j++){const p=num(r[j]);if(p!=null)return p}}}const t=text(h),m=t.match(new RegExp("\\b"+target+"\\s+[^0-9]{1,80}?([0-9]+(?:[.,][0-9]+)?)","i"));return m?num(m[1]):null}
 const TR_MONTHS={ocak:1,"şubat":2,mart:3,nisan:4,"mayıs":5,haziran:6,temmuz:7,"ağustos":8,"eylül":9,ekim:10,"kasım":11,"aralık":12};
