@@ -1,151 +1,116 @@
 #!/usr/bin/env python3
+"""Record the daily portfolio snapshot from the Worker’s unified valuation."""
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
-
-def load(path):
-    with open(path, encoding="utf-8") as f:
-        return json.load(f)
+DASHBOARD_FILE = Path("/tmp/dashboard.json")
+HISTORY_FILE = Path("/tmp/history.json")
+RETENTION_DAYS = 700
+ISTANBUL = ZoneInfo("Europe/Istanbul")
 
 
 def main():
-    balance = load("/tmp/balance.json")
-    quotes = load("/tmp/quotes.json")
-    positions = load("/tmp/positions.json")
-    tlref = load("/tmp/tlref.json")
+    dashboard = json.loads(DASHBOARD_FILE.read_text(encoding="utf-8"))
+    summary = dashboard.get("summary") or {}
+    positions = dashboard.get("positions") or []
+    quotes = dashboard.get("quotes") or {}
+    tlref = dashboard.get("tlref") or {}
 
-    q = quotes.get("quotes", {})
-    rates = quotes.get("fx", {})
-    now = datetime.now(timezone.utc)
-    today = now.astimezone(ZoneInfo("Europe/Istanbul")).date().isoformat()
+    if not positions:
+        raise SystemExit("Snapshot refused: unified dashboard has no positions.")
+    if not summary:
+        raise SystemExit("Snapshot refused: unified dashboard summary is missing.")
 
-    missing = [
-        p.get("symbol") for p in positions
-        if not isinstance(q.get(p.get("symbol")), (int, float))
-        or q.get(p.get("symbol"), 0) <= 0
-    ]
+    missing = summary.get("missingPriceSymbols") or []
     if missing:
-        raise SystemExit("Snapshot refused; missing live quotes: " + ", ".join(missing))
+        raise SystemExit("Snapshot refused; missing prices: " + ", ".join(missing))
 
-    stocks = 0.0
-    funds = 0.0
-    real_cost_total = 0.0
-    nominal_cost_total = 0.0
-    daily_cost_total = 0.0
-    daily_cost_ready = bool(positions)
-
-    for p in positions:
-        symbol = p["symbol"]
-        qty = float(p.get("qty", 0) or 0)
-        price = float(q[symbol])
-        market_value = qty * price
-        if p.get("type") == "fund":
-            funds += market_value
-        else:
-            stocks += market_value
-
-        avg_cost = float(p.get("avgCost", 0) or 0)
-        real_cost = float(p.get("realCost", avg_cost) or avg_cost)
-        nominal_cost_total += avg_cost * qty
-        real_cost_total += real_cost * qty
-
-        if p.get("dailyTlrefCostUpdatedAt") != today:
-            daily_cost_ready = False
-        daily_cost_total += float(p.get("dailyTlrefCostAdded", 0) or 0) * qty
-
-    accounts = balance.get("accounts", {})
-    try_value = sum(
-        float(x.get("value", 0) or 0)
-        for x in accounts.values()
-        if x.get("category") == "try"
-    )
-
-    def fx_value(account_id):
-        currencies = (accounts.get(account_id) or {}).get("currencies") or {}
-        return sum(
-            float(amount or 0) * float(rates.get(code + "TRY", 0) or 0)
-            for code, amount in currencies.items()
-        )
-
-    cash_fx = fx_value("doviz")
-    bank_fx = fx_value("bankaDoviz")
-    gold_grams = float((accounts.get("nkolayAltin") or {}).get("grams", 0) or 0)
-    gold_gram_price = float(quotes.get("goldGramTRY", 0) or 0)
-    if gold_grams <= 0 or gold_gram_price <= 0:
-        raise SystemExit("Snapshot refused; missing live Doviz.com gram gold price or gold grams")
-    gold = round(gold_grams * gold_gram_price, 2)
-    receivable = sum(
-        float(x.get("value", 0) or 0)
-        for x in accounts.values()
-        if x.get("category") == "receivable"
-    )
+    now = datetime.now(timezone.utc)
+    today = now.astimezone(ISTANBUL).date()
+    today_key = today.isoformat()
 
     components = {
-        "stocks": round(stocks, 2),
-        "funds": round(funds, 2),
-        "try": round(try_value, 2),
-        "cashFx": round(cash_fx, 2),
-        "bankFx": round(bank_fx, 2),
-        "gold": round(gold, 2),
-        "receivable": round(receivable, 2),
+        key: round(float(summary.get(key) or 0), 2)
+        for key in ("stocks", "funds", "try", "bnc", "cashFx", "bankFx", "gold", "receivable")
     }
     total = round(sum(components.values()), 2)
-    daily_cost = round(daily_cost_total, 2) if daily_cost_ready else 0.0
-    cumulative_cost = round(real_cost_total - nominal_cost_total, 2)
+    reported_total = round(float(summary.get("total") or 0), 2)
+    if abs(total - reported_total) >= 0.01:
+        raise SystemExit(
+            f"Snapshot refused: component sum {total:.2f} differs from dashboard total {reported_total:.2f}."
+        )
 
-    entry = {
-        "date": today,
-        "capturedAt": now.isoformat().replace("+00:00", "Z"),
+    fallback = summary.get("fallbackPriceSymbols") or []
+    if fallback:
+        print(
+            "WARNING: closing archive fallback used for "
+            + ", ".join(fallback)
+            + " (archive date "
+            + str(summary.get("fallbackPriceDate") or "unknown")
+            + ")."
+        )
+
+    snapshot = {
+        "date": today_key,
+        "capturedAt": now.astimezone(ISTANBUL).isoformat(timespec="seconds"),
         "snapshotTime": "18:40 Europe/Istanbul",
         **components,
-        "total": total,
-        "realCostTotal": round(real_cost_total, 2),
-        "nominalCostTotal": round(nominal_cost_total, 2),
-        "tlrefCostAdded": daily_cost,
-        "tlrefDailyCostAdded": daily_cost,
-        "tlrefDailyCostAvailable": daily_cost_ready,
-        "tlrefCumulativeCostAdded": cumulative_cost,
+        "total": reported_total,
+        "realCostTotal": round(float(summary.get("realCostTotal") or 0), 2),
+        "nominalCostTotal": round(float(summary.get("nominalCostTotal") or 0), 2),
+        "tlrefCostAdded": round(float(summary.get("tlrefDailyCostAdded") or 0), 2),
+        "tlrefDailyCostAdded": round(float(summary.get("tlrefDailyCostAdded") or 0), 2),
+        "tlrefDailyCostAvailable": bool(summary.get("dailyTlrefComplete")),
+        "tlrefCumulativeCostAdded": round(float(summary.get("tlrefCumulativeCostAdded") or 0), 2),
         "tlrefAsOf": tlref.get("asOf"),
         "tlrefGrossAnnualRate": tlref.get("grossAnnualRate"),
         "tlrefNetAnnualRate": tlref.get("netAnnualRate"),
+        "quoteLastRefresh": quotes.get("lastRefresh"),
+        "quoteSource": quotes.get("source") or "OYAK Yatırım",
+        "valuationComplete": bool(summary.get("complete", True)),
+        "fallbackPriceSymbols": fallback,
+        "fallbackPriceDate": summary.get("fallbackPriceDate"),
     }
 
-    try:
-        history = load("/tmp/history.json")
-    except FileNotFoundError:
-        history = {
-            "version": 1,
-            "frequency": "daily",
-            "startDate": today,
-            "retentionDays": 700,
-            "updatedAt": None,
-            "snapshots": [],
-        }
+    history = dashboard.get("history") or {
+        "version": 1,
+        "frequency": "daily",
+        "startDate": today_key,
+        "retentionDays": RETENTION_DAYS,
+        "snapshots": [],
+        "weeklySnapshots": [],
+    }
+    snapshots = [row for row in (history.get("snapshots") or []) if row.get("date") != today_key]
+    snapshots.append(snapshot)
+    snapshots.sort(key=lambda row: row.get("date", ""))
 
-    # Aynı gün için zaten başarılı bir 18:40 snapshotı varsa ikinci güvenlik
-    # tetikleyicileri mevcut kaydı ezmesin. Böylece gün başına tek gerçek snapshot kalır.
-    existing = [s for s in history.get("snapshots", []) if s.get("date") == today]
-    if existing:
-        print("18:40 snapshot already exists for", today)
-        return
+    cutoff = today - timedelta(days=RETENTION_DAYS - 1)
+    snapshots = [
+        row for row in snapshots
+        if datetime.fromisoformat(row["date"]).date() >= cutoff
+    ][-RETENTION_DAYS:]
 
-    snapshots = [s for s in history.get("snapshots", []) if s.get("date") != today]
-    snapshots.append(entry)
-    snapshots.sort(key=lambda x: x.get("date", ""))
-    history["snapshots"] = snapshots[-700:]
-    history["retentionDays"] = 700
-    history["updatedAt"] = now.isoformat()
+    history["version"] = 1
     history["frequency"] = "daily"
-    history["snapshotTime"] = "18:40 Europe/Istanbul"
-    history["startDate"] = history["snapshots"][0]["date"] if history["snapshots"] else today
+    history["retentionDays"] = RETENTION_DAYS
+    history["snapshots"] = snapshots
+    history["startDate"] = snapshots[0]["date"] if snapshots else today_key
+    history["updatedAt"] = now.isoformat(timespec="seconds")
 
-    with open("/tmp/history.json", "w", encoding="utf-8") as f:
-        json.dump(history, f, ensure_ascii=False, indent=2)
+    if today.weekday() == 6:
+        weekly = [row for row in (history.get("weeklySnapshots") or []) if row.get("date") != today_key]
+        weekly.append(snapshot)
+        weekly.sort(key=lambda row: row.get("date", ""))
+        history["weeklySnapshots"] = weekly[-RETENTION_DAYS:]
 
-    print("18:40 snapshot:", entry)
-    print("Component sum:", total)
-    print("Snapshots:", len(history["snapshots"]))
+    HISTORY_FILE.write_text(json.dumps(history, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(
+        f"Unified 18:40 snapshot saved: {today_key}; total={reported_total:.2f}; "
+        f"stocks={components['stocks']:.2f}; funds={components['funds']:.2f}; "
+        f"positions={len(positions)}; snapshots={len(snapshots)}"
+    )
 
 
 if __name__ == "__main__":
