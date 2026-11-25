@@ -373,13 +373,16 @@ function calc(){
  const closeEntry=entries.filter(e=>e.date&&e.date<=todayKey).sort((a,b)=>a.date.localeCompare(b.date)).at(-1)||null;
  const prev=entries.filter(e=>e.date&&e.date<todayKey).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
  let stocks=0,funds=0,realPnl=0,nominalPnl=0,dailyPnl=0,positionCount=0,tlrefAdded=0;
- const fallbackQuoteSymbols=[],missingQuoteSymbols=[];
+ const fallbackQuoteSymbols=[],purchasePriceFallbackSymbols=[],missingQuoteSymbols=[];
  const rows=positions.map(p=>{
   const qty=Number(p.qty)||0,avg=Number(p.avgCost)||0,real=Number(p.realCost)||avg;
   const livePrice=Number(q[p.symbol]),closePrice=Number(closeEntry?.prices?.[p.symbol]);
-  const hasLive=Number.isFinite(livePrice)&&livePrice>0,usedFallback=!hasLive&&Number.isFinite(closePrice)&&closePrice>0;
-  const price=hasLive?livePrice:(usedFallback?closePrice:null);
+  const hasLive=Number.isFinite(livePrice)&&livePrice>0,hasClose=Number.isFinite(closePrice)&&closePrice>0;
+  const usedFallback=!hasLive&&hasClose;
+  const usedPurchaseFallback=!hasLive&&!hasClose&&p.purchaseDate===todayKey&&avg>0;
+  const price=hasLive?livePrice:(hasClose?closePrice:(usedPurchaseFallback?avg:null));
   if(usedFallback)fallbackQuoteSymbols.push(p.symbol);
+  if(usedPurchaseFallback)purchasePriceFallbackSymbols.push(p.symbol);
   if(price==null)missingQuoteSymbols.push(p.symbol);
   const market=price==null?null:price*qty,cost=avg*qty,np=market==null?null:market-cost;
   const tlrefPerShare=Math.max(0,real-avg),tlrefImpact=tlrefPerShare*qty;
@@ -393,9 +396,9 @@ function calc(){
   realPnl+=Number(rp)||0;nominalPnl+=Number(np)||0;dailyPnl+=Number(dp)||0;positionCount+=qty;tlrefAdded+=tlrefImpact;
   const quoteMeta=quoteData.quoteStatusBySymbol?.[p.symbol]||{};
   const quoteFetchedAt=quoteData.quoteFetchedAt?.[p.symbol]||quoteMeta.fetchedAt||null;
-  const quoteStale=usedFallback||(quoteMeta.status?quoteMeta.status!=="fresh":!(quoteFetchedAt&&Number.isFinite(Date.parse(quoteFetchedAt))&&(Date.now()-Date.parse(quoteFetchedAt))<5*60*1000));
+  const quoteStale=usedFallback||usedPurchaseFallback||(quoteMeta.status?quoteMeta.status!=="fresh":!(quoteFetchedAt&&Number.isFinite(Date.parse(quoteFetchedAt))&&(Date.now()-Date.parse(quoteFetchedAt))<5*60*1000));
   const fallbackDate=usedFallback&&closeEntry?.date?new Date(closeEntry.date+"T12:00:00Z").toLocaleDateString("tr-TR",{timeZone:"Europe/Istanbul"}):null;
-  return {p,qty,avg,real,price,market,rp,np,dp,dailyPct,tlrefImpact,quoteStale,quoteFetchedAt,quoteError:quoteMeta.error||null,usedFallback,fallbackDate,nominalPct:cost?np/cost*100:0,dailyPnlPct:dailyPct,realPct:(real*qty)?rp/(real*qty)*100:0};
+  return {p,qty,avg,real,price,market,rp,np,dp,dailyPct,tlrefImpact,quoteStale,quoteFetchedAt,quoteError:quoteMeta.error||null,usedFallback,usedPurchaseFallback,fallbackDate,nominalPct:cost?np/cost*100:0,dailyPnlPct:dailyPct,realPct:(real*qty)?rp/(real*qty)*100:0};
  });
  const a=balanceData.accounts||{};
  const tryVal=Object.values(a).filter(x=>x.category==="try").reduce((s,x)=>s+(Number(x.value)||0),0);
@@ -425,7 +428,7 @@ function calc(){
  const totalMonthlyObligations=balanceData.monthlyObligations?.summary?.totalMonthly;
  const obligations=totalMonthlyObligations==null?(remainingObligations==null?null:remainingObligations):totalMonthlyObligations;
  const netObligations=remainingObligations==null?obligations:remainingObligations;
- return {rows,stocks,funds,portfolioValue,realPnl,nominalPnl,dailyPnl,positionCount,tlrefAdded,tryVal:tryVal2,bncVal:bncVal2,cashFx:cashFx2,bankFx:bankFx2,gold:gold2,goldPrice,goldPriceStatus,goldPriceSource:quoteData.goldPriceSource||"Gram altın",goldPriceTime:quoteData.goldPriceTime||null,receivable:receivable2,total,paidObligations,remainingObligations,obligations,netObligations,net:round2(total-(netObligations||0)),rates,fallbackQuoteSymbols:[...new Set(fallbackQuoteSymbols)],missingQuoteSymbols:[...new Set(missingQuoteSymbols)],fallbackQuoteDate:closeEntry?.date||null};
+ return {rows,stocks,funds,portfolioValue,realPnl,nominalPnl,dailyPnl,positionCount,tlrefAdded,tryVal:tryVal2,bncVal:bncVal2,cashFx:cashFx2,bankFx:bankFx2,gold:gold2,goldPrice,goldPriceStatus,goldPriceSource:quoteData.goldPriceSource||"Gram altın",goldPriceTime:quoteData.goldPriceTime||null,receivable:receivable2,total,paidObligations,remainingObligations,obligations,netObligations,net:round2(total-(netObligations||0)),rates,fallbackQuoteSymbols:[...new Set(fallbackQuoteSymbols)],purchasePriceFallbackSymbols:[...new Set(purchasePriceFallbackSymbols)],missingQuoteSymbols:[...new Set(missingQuoteSymbols)],fallbackQuoteDate:closeEntry?.date||null};
 }
 function prevClosingBase(x){ const entries=Array.isArray(closingHistoryData.entries)?closingHistoryData.entries:[]; const todayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul"}).format(new Date()); const prev=entries.filter(e=>e.date&&e.date<todayKey).sort((a,b)=>a.date.localeCompare(b.date)).at(-1); return prev?x.rows.reduce((s,r)=>s+(Number(prev.prices?.[r.p.symbol])||0)*r.qty,0):0; }
 function render(){
@@ -440,7 +443,7 @@ function render(){
   bankFx:Number(s.bankFx)||0,gold:Number(s.gold)||0,receivable:Number(s.receivable)||0,
   total:Number(s.total)||0,realPnl:Number(s.realPnl)||0,nominalPnl:Number(s.nominalPnl)||0,
   tlrefAdded:Number(s.tlrefCumulativeCostAdded)||0,positionCount:Number(s.positionCount)||0,
-  missingQuoteSymbols:s.missingPriceSymbols||[],fallbackQuoteSymbols:s.fallbackPriceSymbols||[],
+  missingQuoteSymbols:s.missingPriceSymbols||[],fallbackQuoteSymbols:s.fallbackPriceSymbols||[],purchasePriceFallbackSymbols:s.purchasePriceFallbackSymbols||[],
   fallbackQuoteDate:s.fallbackPriceDate||null,valuationComplete:s.complete!==false
  }:calculated;
  x.net=round2(x.total-(x.netObligations||0));
@@ -458,20 +461,23 @@ function render(){
  const checkStatusEl=document.getElementById("totalCheckStatus");
  if(checkStatusEl){
    const ok=Math.abs(checkSum-x.total)<0.01;
-   const missing=x.missingQuoteSymbols||[],fallback=x.fallbackQuoteSymbols||[];
+   const missing=x.missingQuoteSymbols||[],fallback=x.fallbackQuoteSymbols||[],purchase=x.purchasePriceFallbackSymbols||[];
    checkStatusEl.textContent=missing.length?"⚠ Eksik fiyat · "+missing.join(", "):
+     (purchase.length?"⚠ "+purchase.join(", ")+" alış maliyetiyle geçici değerleniyor":
      (fallback.length?"✓ Toplam tutarlı · son kapanış kullanıldı":
-     (ok?"✓ Toplam doğru":"⚠ Toplam ile kalemler uyuşmuyor"));
-   checkStatusEl.className=(!ok||missing.length||fallback.length)?"bad":"ok";
+     (ok?"✓ Toplam doğru":"⚠ Toplam ile kalemler uyuşmuyor")));
+   checkStatusEl.className=(!ok||missing.length||fallback.length||purchase.length)?"bad":"ok";
  }
  const valuationStatusEl=document.getElementById("valuationStatus");
  if(valuationStatusEl){
-   const missing=x.missingQuoteSymbols||[],fallback=x.fallbackQuoteSymbols||[];
+   const missing=x.missingQuoteSymbols||[],fallback=x.fallbackQuoteSymbols||[],purchase=x.purchasePriceFallbackSymbols||[];
    valuationStatusEl.textContent=missing.length?
-     "Eksik fiyat nedeniyle toplam kısmi: "+missing.join(", ")+".":
+     "Eksik fiyat nedeniyle toplam kısmi: "+missing.join(", ")+
+     (purchase.length?" Alış maliyetiyle geçici değerlenen: "+purchase.join(", ")+".":"."):
+     (purchase.length?purchase.join(", ")+" için Midas fiyatı alınamadı; pozisyon alış maliyetiyle geçici değerleniyor.":
      (fallback.length?"Canlı fiyatı alınamayan "+fallback.join(", ")+" için "+
      (x.fallbackQuoteDate||"son kayıt")+" tarihli kapanış kullanıldı.":
-     "Tüm pozisyonlar ve hesaplar aynı veri setiyle değerleniyor.");
+     "Tüm pozisyonlar ve hesaplar aynı veri setiyle değerleniyor."));
  }
  document.getElementById("obligationHero").textContent=fmt(x.obligations);
  document.getElementById("paidObligationTotal").textContent=fmt(x.paidObligations);
@@ -538,14 +544,14 @@ function render(){
  const daily=window.pnlMode==="daily";
  const pnl=daily?r.dp:r.np;
  const pnlPct=daily?(r.dailyPnlPct==null?null:r.dailyPnlPct):r.nominalPct;
- return '<tr><td><span class="ticker">'+safe(r.p.symbol)+'</span><span class="subline">'+safe(r.p.name)+' · '+(r.p.type==="fund"?"Fon":(r.p.type==="gold_certificate"?"Altın sertifikası":"Hisse"))+'</span></td><td>'+nfmt(r.qty)+'</td><td>'+fmt(r.avg)+'</td><td>'+fmt(r.real)+'</td><td>'+(r.price==null?"Veri alınmadı":fmt(r.price))+'<span class="subline '+(r.quoteStale?'bad':'good')+'">'+(r.usedFallback?'SON KAPANIŞ · '+(r.fallbackDate||'tarih yok'):(r.quoteStale?'VERİ ALINAMADI · ESKİ FİYAT'+(r.quoteFetchedAt?' · Son başarılı fiyat ('+(quoteData.quoteStatusBySymbol?.[r.p.symbol]?.provider||'OYAK Yatırım')+'): '+new Date(r.quoteFetchedAt).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"}):''):((quoteData.quoteStatusBySymbol?.[r.p.symbol]?.provider)||"OYAK Yatırım")+' · Güncel'))+'</span></td><td>'+(r.market==null?"—":fmt(r.market))+'</td><td class="'+(pnl==null?"":(pnl>=0?"good":"bad"))+'">'+(pnl==null?"Güncel değil":fmt(pnl))+'</td><td class="'+((pnlPct??0)>=0?"good":"bad")+'">'+(pnlPct==null?"—":nfmt(pnlPct)+"%")+'</td><td class="'+(r.rp==null?"":(r.rp>=0?"good":"bad"))+'">'+(r.rp==null?"—":fmt(r.rp))+'</td><td class="'+(r.realPct>=0?"good":"bad")+'">'+nfmt(r.realPct)+'%</td></tr>';
+ return '<tr><td><span class="ticker">'+safe(r.p.symbol)+'</span><span class="subline">'+safe(r.p.name)+' · '+(r.p.type==="fund"?"Fon":(r.p.type==="gold_certificate"?"Altın sertifikası":"Hisse"))+'</span></td><td>'+nfmt(r.qty)+'</td><td>'+fmt(r.avg)+'</td><td>'+fmt(r.real)+'</td><td>'+(r.price==null?"Veri alınmadı":fmt(r.price))+'<span class="subline '+(r.quoteStale?'bad':'good')+'">'+(r.usedPurchaseFallback?'ALIM MALİYETİ · '+r.p.purchaseDate:(r.usedFallback?'SON KAPANIŞ · '+(r.fallbackDate||'tarih yok'):(r.quoteStale?'VERİ ALINAMADI · ESKİ FİYAT'+(r.quoteFetchedAt?' · Son başarılı fiyat ('+(quoteData.quoteStatusBySymbol?.[r.p.symbol]?.provider||'OYAK Yatırım')+'): '+new Date(r.quoteFetchedAt).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"}):''):((quoteData.quoteStatusBySymbol?.[r.p.symbol]?.provider)||"OYAK Yatırım")+' · Güncel')))+'</span></td><td>'+(r.market==null?"—":fmt(r.market))+'</td><td class="'+(pnl==null?"":(pnl>=0?"good":"bad"))+'">'+(pnl==null?"Güncel değil":fmt(pnl))+'</td><td class="'+((pnlPct??0)>=0?"good":"bad")+'">'+(pnlPct==null?"—":nfmt(pnlPct)+"%")+'</td><td class="'+(r.rp==null?"":(r.rp>=0?"good":"bad"))+'">'+(r.rp==null?"—":fmt(r.rp))+'</td><td class="'+(r.realPct>=0?"good":"bad")+'">'+nfmt(r.realPct)+'%</td></tr>';
 }).join("");
  const mobileCards=document.getElementById("mobilePortfolioCards");
  mobileCards.innerHTML=x.rows.map(r=>{
    const daily=window.pnlMode==="daily"; const pnl=daily?r.dp:r.np; const pnlPct=daily?r.dailyPnlPct:r.nominalPct;
    const priceText=r.price==null?"Veri alınmadı":fmt(r.price); const stale=r.price==null||r.quoteStale;
    const ts=quoteData?.quoteTimes?.[r.p.symbol]||"—";
-   return '<article class="mobilePortfolioCard"><div class="mobilePortfolioTop"><div><div class="mobilePortfolioTicker">'+safe(r.p.symbol)+'</div><div class="mobilePortfolioName">'+safe(r.p.name)+'</div></div><div><div class="mobilePortfolioPrice">'+priceText+'</div><div class="mobilePortfolioTime '+(stale?"bad":"good")+'">'+(r.usedFallback?"SON KAPANIŞ · "+(r.fallbackDate||"tarih yok"):(stale?"VERİ ALINAMADI · ESKİ FİYAT":((quoteData.quoteStatusBySymbol?.[r.p.symbol]?.provider)||"OYAK Yatırım")+" · Güncel"))+(stale&&!r.usedFallback&&r.quoteFetchedAt?" · Son başarılı alım: "+new Date(r.quoteFetchedAt).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"}):"")+'</div></div></div><div class="mobilePortfolioGrid"><div class="mobileMetric"><span>Adet</span><strong>'+nfmt(r.qty)+'</strong></div><div class="mobileMetric"><span>Ort. maliyet</span><strong>'+fmt(r.avg)+'</strong></div><div class="mobileMetric"><span>Piyasa değeri</span><strong>'+(r.market==null?"—":fmt(r.market))+'</strong></div><div class="mobileMetric"><span>'+(daily?"Günlük K/Z":"Nominal K/Z")+'</span><strong class="'+(pnl==null?"":(pnl>=0?"good":"bad"))+'">'+(pnl==null?"Güncel değil":fmt(pnl))+'</strong></div><div class="mobileMetric"><span>'+(daily?"Günlük %":"Nominal %")+'</span><strong>'+(pnlPct==null?"—":nfmt(pnlPct)+"%")+'</strong></div><div class="mobileMetric"><span>Reel K/Z</span><strong class="'+(r.rp==null?"":(r.rp>=0?"good":"bad"))+'">'+(r.rp==null?"—":fmt(r.rp))+'</strong></div></div>'+(stale?'<div class="mobilePortfolioStale">⚠ '+(r.usedFallback?(r.p.symbol==="ALTINS1"?'Midas fiyatı yok; ':'Canlı fiyat yok; ')+(r.fallbackDate||'son arşiv')+' tarihli kapanış kullanılıyor.' :(r.p.symbol==="ALTINS1"?'Midas verisi alınamadı; son başarılı fiyat gösteriliyor.':'OYAK verisi alınamadı; son başarılı fiyat gösteriliyor.'))+'</div>':"")+'</article>';
+   return '<article class="mobilePortfolioCard"><div class="mobilePortfolioTop"><div><div class="mobilePortfolioTicker">'+safe(r.p.symbol)+'</div><div class="mobilePortfolioName">'+safe(r.p.name)+'</div></div><div><div class="mobilePortfolioPrice">'+priceText+'</div><div class="mobilePortfolioTime '+(stale?"bad":"good")+'">'+(r.usedPurchaseFallback?"ALIM MALİYETİ · "+r.p.purchaseDate:(r.usedFallback?"SON KAPANIŞ · "+(r.fallbackDate||"tarih yok"):(stale?"VERİ ALINAMADI · ESKİ FİYAT":((quoteData.quoteStatusBySymbol?.[r.p.symbol]?.provider)||"OYAK Yatırım")+" · Güncel")))+(stale&&!r.usedFallback&&r.quoteFetchedAt?" · Son başarılı alım: "+new Date(r.quoteFetchedAt).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"}):"")+'</div></div></div><div class="mobilePortfolioGrid"><div class="mobileMetric"><span>Adet</span><strong>'+nfmt(r.qty)+'</strong></div><div class="mobileMetric"><span>Ort. maliyet</span><strong>'+fmt(r.avg)+'</strong></div><div class="mobileMetric"><span>Piyasa değeri</span><strong>'+(r.market==null?"—":fmt(r.market))+'</strong></div><div class="mobileMetric"><span>'+(daily?"Günlük K/Z":"Nominal K/Z")+'</span><strong class="'+(pnl==null?"":(pnl>=0?"good":"bad"))+'">'+(pnl==null?"Güncel değil":fmt(pnl))+'</strong></div><div class="mobileMetric"><span>'+(daily?"Günlük %":"Nominal %")+'</span><strong>'+(pnlPct==null?"—":nfmt(pnlPct)+"%")+'</strong></div><div class="mobileMetric"><span>Reel K/Z</span><strong class="'+(r.rp==null?"":(r.rp>=0?"good":"bad"))+'">'+(r.rp==null?"—":fmt(r.rp))+'</strong></div></div>'+(stale?'<div class="mobilePortfolioStale">⚠ '+(r.usedFallback?(r.p.symbol==="ALTINS1"?'Midas fiyatı yok; ':'Canlı fiyat yok; ')+(r.fallbackDate||'son arşiv')+' tarihli kapanış kullanılıyor.' :(r.p.symbol==="ALTINS1"?'Midas verisi alınamadı; son başarılı fiyat gösteriliyor.':'OYAK verisi alınamadı; son başarılı fiyat gösteriliyor.'))+'</div>':"")+'</article>';
  }).join("");
  mobileCards.style.display="";
  const aa=balanceData.accounts||{};
