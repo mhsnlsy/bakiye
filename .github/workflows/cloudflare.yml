@@ -22,6 +22,21 @@ jobs:
         with:
           node-version: 22
 
+      - name: Validate calculation and dashboard source syntax
+        run: |
+          python -m py_compile scripts/snapshot_history.py scripts/archive_closing_prices.py scripts/refresh_quotes.py scripts/update_real_cost.py scripts/update_tlref.py
+          node --input-type=module --check < worker/index.js
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script>", html, flags=re.I)
+          if not scripts:
+              raise SystemExit("No inline dashboard script found.")
+          Path("/tmp/bakiye-dashboard.js").write_text("\\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/bakiye-dashboard.js
+
       - name: Confirm existing R2 bucket
         run: echo "Using existing R2 bucket bakiye-data; no create operation needed."
 
