@@ -168,6 +168,10 @@ jobs:
           if (Math.abs(Number(data.balance.accounts?.midas?.value) - 1880) >= 0.01) {
             throw new Error("Midas TL balance is not 1,880 TL.");
           }
+          const expectedTry = 77800 + 0 + 1000 + 1880;
+          if (Math.abs(Number(data.summary.try) - expectedTry) >= 0.01) {
+            throw new Error("TL balances do not reconcile: expected " + expectedTry + ", got " + data.summary.try);
+          }
           if (Math.abs(Number(bySymbol.get("CGCAM")?.avgCost) - 25.92) >= 0.001) {
             throw new Error("CGCAM average purchase cost is not 25.92 TL.");
           }
