@@ -144,6 +144,7 @@ body[data-app-ready="true"] #initialLoadScreen{display:none}
 <section class="hero">
  <div class="heroTop"><div class="heroLabel">TOPLAM VARLIK</div><span class="pill" id="asOfLabel">Değerleme —</span></div>
  <div class="heroTotal" id="grandTotal">₺457.941,36</div>
+ <div class="small" id="valuationStatus" aria-live="polite"></div>
  <div class="heroBottom">
   <div>Planlı aylık ödemeler<strong id="obligationHero">₺54.000,00</strong></div>
   <div>Ödemeler sonrası<strong id="netTotal">₺403.941,36</strong></div>
@@ -256,7 +257,7 @@ function mergeHistoryData(current,incoming){
  const snapshots=[...rows.values()].sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-700);
  return {...older,...newer,snapshots,retentionDays:700,startDate:snapshots[0]?.date||newer.startDate||older.startDate||null};
 }
-let balanceData={},quoteData={},positions=[],historyData={},tlrefData={},closingHistoryData={};
+let balanceData={},quoteData={},positions=[],historyData={},tlrefData={},closingHistoryData={},dashboardSummary=null;
 window.pnlMode="nominal";
 const API_BASE="https://bakiye.muhsin-ulusoy.workers.dev";
 const STATIC_BASE=location.pathname.startsWith("/bakiye")?"/bakiye":"";
@@ -306,22 +307,20 @@ async function loadData(){
  closingHistoryData=(c&&Array.isArray(c.entries))?c:{version:1,retentionDays:30,entries:[]};
  renderBenchmarkCards();
 
- // Refresh from the Worker in the background. A failed live API must not
- // blank or lock the page; the static snapshot remains usable.
- Promise.allSettled([
-  api("/api/balance"),api("/api/quotes"),api("/api/positions"),
-  api("/api/history"),api("/api/tlref"),api("/api/closing-history")
- ]).then(results=>{
-  const [b2,q2,p2,h2,t2,c2]=results;
-  if(b2.status==="fulfilled"&&b2.value&&typeof b2.value==="object")balanceData=b2.value;
-  if(q2.status==="fulfilled"&&q2.value&&q2.value.quotes)quoteData=q2.value;
-  if(p2.status==="fulfilled"&&Array.isArray(p2.value)&&p2.value.length)positions=p2.value;
-  if(h2.status==="fulfilled"&&h2.value&&Array.isArray(h2.value.snapshots))historyData=mergeHistoryData(historyData,h2.value);
-  if(t2.status==="fulfilled"&&t2.value&&t2.value.asOf)tlrefData=t2.value;
-  if(c2.status==="fulfilled"&&c2.value&&Array.isArray(c2.value.entries))closingHistoryData=c2.value;
+ // Load all canonical R2 datasets in one response so positions, prices and
+ // account balances cannot be mixed across different publication moments.
+ api("/api/dashboard").then(d=>{
+  if(!d||!Array.isArray(d.positions)||!d.balance||!d.quotes)throw Error("Birleşik bakiye verisi eksik");
+  balanceData=d.balance;
+  quoteData=d.quotes;
+  positions=d.positions;
+  historyData=(d.history&&Array.isArray(d.history.snapshots))?mergeHistoryData(historyData,d.history):historyData;
+  tlrefData=d.tlref||tlrefData;
+  closingHistoryData=(d.closingHistory&&Array.isArray(d.closingHistory.entries))?d.closingHistory:closingHistoryData;
+  dashboardSummary=d.summary||null;
   renderBenchmarkCards();
-  try{render();renderHistory();}catch(e){console.error("Canlı veri render:",e)}
- }).catch(()=>{});
+  try{render();renderHistory();}catch(e){console.error("Birleşik veri render:",e)}
+ }).catch(e=>console.warn("Birleşik API kullanılamadı; statik verilerle devam:",e));
 }
 function renderBenchmarkCards(){
  const fx=(quoteData&&quoteData.fx)||{};
@@ -354,59 +353,65 @@ function renderBenchmarkCards(){
 }
 
 function calc(){
- const rates=quoteData.fx||{}, q=quoteData.quotes||{};
+ const rates=quoteData.fx||{},q=quoteData.quotes||{};
  const entries=Array.isArray(closingHistoryData.entries)?closingHistoryData.entries:[];
  const todayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul"}).format(new Date());
- const prev=entries.filter(e=>e.date && e.date<todayKey).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
- let stocks=0,realPnl=0,nominalPnl=0,dailyPnl=0,positionCount=0,tlrefAdded=0;
+ const closeEntry=entries.filter(e=>e.date&&e.date<=todayKey).sort((a,b)=>a.date.localeCompare(b.date)).at(-1)||null;
+ const prev=entries.filter(e=>e.date&&e.date<todayKey).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
+ let stocks=0,funds=0,realPnl=0,nominalPnl=0,dailyPnl=0,positionCount=0,tlrefAdded=0;
+ const fallbackQuoteSymbols=[],missingQuoteSymbols=[];
  const rows=positions.map(p=>{
-  const qty=Number(p.qty)||0, avg=Number(p.avgCost)||0, real=Number(p.realCost)||avg, livePrice=Number(q[p.symbol]); const price=Number.isFinite(livePrice)&&livePrice>0?livePrice:null;
+  const qty=Number(p.qty)||0,avg=Number(p.avgCost)||0,real=Number(p.realCost)||avg;
+  const livePrice=Number(q[p.symbol]),closePrice=Number(closeEntry?.prices?.[p.symbol]);
+  const hasLive=Number.isFinite(livePrice)&&livePrice>0,usedFallback=!hasLive&&Number.isFinite(closePrice)&&closePrice>0;
+  const price=hasLive?livePrice:(usedFallback?closePrice:null);
+  if(usedFallback)fallbackQuoteSymbols.push(p.symbol);
+  if(price==null)missingQuoteSymbols.push(p.symbol);
   const market=price==null?null:price*qty,cost=avg*qty,np=market==null?null:market-cost;
-  // One source of truth: real cost minus nominal average cost.
-  // Ignore separately stored tlrefCostAdded when it has drifted from realCost.
-  const tlrefPerShare=Math.max(0,real-avg);
-  const tlrefImpact=tlrefPerShare*qty;
+  const tlrefPerShare=Math.max(0,real-avg),tlrefImpact=tlrefPerShare*qty;
   const rp=market==null?null:np-tlrefImpact;
-  let prevClose=Number(prev?.prices?.[p.symbol]||0); const sourceDailyPct=Number((quoteData.dailyPct||{})[p.symbol]); if(!prevClose&&Number.isFinite(sourceDailyPct)&&sourceDailyPct!==-100&&price>0){prevClose=price/(1+sourceDailyPct/100);} const dailyPct=(price!=null&&prevClose)?((price-prevClose)/prevClose*100):null; const dp=(price!=null&&prevClose)?(price-prevClose)*qty:null; stocks+=Number(market)||0;realPnl+=Number(rp)||0;nominalPnl+=Number(np)||0;dailyPnl+=Number(dp)||0;positionCount+=qty;tlrefAdded+=tlrefImpact;
+  let prevClose=Number(prev?.prices?.[p.symbol]||0);
+  const sourceDailyPct=Number((quoteData.dailyPct||{})[p.symbol]);
+  if(!prevClose&&Number.isFinite(sourceDailyPct)&&sourceDailyPct!==-100&&price>0)prevClose=price/(1+sourceDailyPct/100);
+  const dailyPct=(price!=null&&prevClose)?((price-prevClose)/prevClose*100):null;
+  const dp=(price!=null&&prevClose)?(price-prevClose)*qty:null;
+  if(p.type==="fund")funds+=Number(market)||0;else stocks+=Number(market)||0;
+  realPnl+=Number(rp)||0;nominalPnl+=Number(np)||0;dailyPnl+=Number(dp)||0;positionCount+=qty;tlrefAdded+=tlrefImpact;
   const quoteMeta=quoteData.quoteStatusBySymbol?.[p.symbol]||{};
   const quoteFetchedAt=quoteData.quoteFetchedAt?.[p.symbol]||quoteMeta.fetchedAt||null;
-  const quoteStale=quoteMeta.status?quoteMeta.status!=="fresh":!(quoteFetchedAt&&Number.isFinite(Date.parse(quoteFetchedAt))&&(Date.now()-Date.parse(quoteFetchedAt))<5*60*1000);
-  return {p,qty,avg,real,price,market,rp,np,dp,dailyPct,tlrefImpact,quoteStale,quoteFetchedAt,quoteError:quoteMeta.error||null,nominalPct:cost?np/cost*100:0,dailyPnlPct:dailyPct,realPct:(real*qty)?rp/(real*qty)*100:0};
+  const quoteStale=usedFallback||(quoteMeta.status?quoteMeta.status!=="fresh":!(quoteFetchedAt&&Number.isFinite(Date.parse(quoteFetchedAt))&&(Date.now()-Date.parse(quoteFetchedAt))<5*60*1000));
+  const fallbackDate=usedFallback&&closeEntry?.date?new Date(closeEntry.date+"T12:00:00Z").toLocaleDateString("tr-TR",{timeZone:"Europe/Istanbul"}):null;
+  return {p,qty,avg,real,price,market,rp,np,dp,dailyPct,tlrefImpact,quoteStale,quoteFetchedAt,quoteError:quoteMeta.error||null,usedFallback,fallbackDate,nominalPct:cost?np/cost*100:0,dailyPnlPct:dailyPct,realPct:(real*qty)?rp/(real*qty)*100:0};
  });
  const a=balanceData.accounts||{};
  const tryVal=Object.values(a).filter(x=>x.category==="try").reduce((s,x)=>s+(Number(x.value)||0),0);
- const fxVal=(id)=>{const x=a[id]||{};return Object.entries(x.currencies||{}).reduce((s,[code,qty])=>s+(Number(qty)||0)*(Number(rates[code+"TRY"])||0),0)};
- const bncVal=fxVal("bnc");
- const cashFx=fxVal("doviz"),bankFx=fxVal("bankaDoviz");
+ const fxVal=id=>Object.entries((a[id]||{}).currencies||{}).reduce((s,[code,qty])=>{
+  const amount=Number(qty)||0,rate=Number(rates[code+"TRY"]);
+  if(amount>0&&!(Number.isFinite(rate)&&rate>0))missingQuoteSymbols.push(code+"TRY");
+  return s+amount*(Number.isFinite(rate)&&rate>0?rate:0);
+ },0);
+ const bncVal=fxVal("bnc"),cashFx=fxVal("doviz"),bankFx=fxVal("bankaDoviz");
  function fxCalcText(id,rates){
-  const x=a[id]||{}, parts=Object.entries(x.currencies||{}).map(([code,qty])=>{
-   const n=Number(qty)||0, rate=Number(rates[code+"TRY"])||0;
+  const x=a[id]||{},parts=Object.entries(x.currencies||{}).map(([code,qty])=>{
+   const n=Number(qty)||0,rate=Number(rates[code+"TRY"])||0;
    return n+" "+code+" × "+rate.toLocaleString("tr-TR",{minimumFractionDigits:4,maximumFractionDigits:4});
   });
-  const value=fxVal(id);
-  return parts.length ? parts.join(" + ")+" = "+fmt(value) : "Döviz miktarı yok";
+  return parts.length?parts.join(" + ")+" = "+fmt(fxVal(id)):"Döviz miktarı yok";
  }
-
- const goldGrams=Number(a.nkolayAltin?.grams)||0;
- const goldPrice=Number(quoteData.goldGramTRY)||0;
+ const goldGrams=Number(a.nkolayAltin?.grams)||0,goldPrice=Number(quoteData.goldGramTRY)||0;
  const goldPriceStatus=quoteData.goldPriceStatus||"unavailable";
- const gold=goldGrams*goldPrice; const receivable=Number(a.tahminiAlacak?.value)||0;
- // Round each displayed asset component to kuruş first, then build the grand
- // total from those same components. This guarantees the hero total equals
- // the sum of the cards the user sees.
- stocks=round2(stocks);
- const tryVal2=round2(tryVal), bncVal2=round2(bncVal), cashFx2=round2(cashFx), bankFx2=round2(bankFx), gold2=round2(gold), receivable2=round2(receivable);
- const total=round2(stocks+tryVal2+bncVal2+cashFx2+bankFx2+gold2+receivable2);
+ if(goldGrams>0&&!(Number.isFinite(goldPrice)&&goldPrice>0))missingQuoteSymbols.push("Gram Altın");
+ const gold=goldGrams*goldPrice,receivable=Number(a.tahminiAlacak?.value)||0;
+ stocks=round2(stocks);funds=round2(funds);
+ const portfolioValue=round2(stocks+funds);
+ const tryVal2=round2(tryVal),bncVal2=round2(bncVal),cashFx2=round2(cashFx),bankFx2=round2(bankFx),gold2=round2(gold),receivable2=round2(receivable);
+ const total=round2(stocks+funds+tryVal2+bncVal2+cashFx2+bankFx2+gold2+receivable2);
  const paidObligations=round2(Number(balanceData.monthlyObligations?.summary?.paidThisMonth)||0);
  const remainingObligations=balanceData.monthlyObligations?.summary?.remainingThisMonth;
- // Net bakiye, zaten ödenmiş tutarları ikinci kez düşmez; yalnızca kalan yükümlülüğü düşer.
  const totalMonthlyObligations=balanceData.monthlyObligations?.summary?.totalMonthly;
- const obligations=totalMonthlyObligations==null
-   ? (remainingObligations==null ? null : remainingObligations)
-   : totalMonthlyObligations;
- // Net varlık, yalnızca henüz ödenmemiş yükümlülüğü düşer.
+ const obligations=totalMonthlyObligations==null?(remainingObligations==null?null:remainingObligations):totalMonthlyObligations;
  const netObligations=remainingObligations==null?obligations:remainingObligations;
-return {rows,stocks,realPnl,nominalPnl,dailyPnl,positionCount,tlrefAdded,tryVal:tryVal2,bncVal:bncVal2,cashFx:cashFx2,bankFx:bankFx2,gold:gold2,goldPrice,goldPriceStatus,goldPriceSource:quoteData.goldPriceSource||"Gram altın",goldPriceTime:quoteData.goldPriceTime||null,receivable:receivable2,total,paidObligations,remainingObligations,obligations,netObligations,net:round2(total-netObligations),rates};
+ return {rows,stocks,funds,portfolioValue,realPnl,nominalPnl,dailyPnl,positionCount,tlrefAdded,tryVal:tryVal2,bncVal:bncVal2,cashFx:cashFx2,bankFx:bankFx2,gold:gold2,goldPrice,goldPriceStatus,goldPriceSource:quoteData.goldPriceSource||"Gram altın",goldPriceTime:quoteData.goldPriceTime||null,receivable:receivable2,total,paidObligations,remainingObligations,obligations,netObligations,net:round2(total-(netObligations||0)),rates,fallbackQuoteSymbols:[...new Set(fallbackQuoteSymbols)],missingQuoteSymbols:[...new Set(missingQuoteSymbols)],fallbackQuoteDate:closeEntry?.date||null};
 }
 function prevClosingBase(x){ const entries=Array.isArray(closingHistoryData.entries)?closingHistoryData.entries:[]; const todayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul"}).format(new Date()); const prev=entries.filter(e=>e.date&&e.date<todayKey).sort((a,b)=>a.date.localeCompare(b.date)).at(-1); return prev?x.rows.reduce((s,r)=>s+(Number(prev.prices?.[r.p.symbol])||0)*r.qty,0):0; }
 function render(){
