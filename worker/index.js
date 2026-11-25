@@ -165,7 +165,8 @@ function portfolioSummary(balance,quotes,positions,closingHistory){
   const symbol=String(p.symbol||"");
   const qty=Number(p.qty)||0,avg=Number(p.avgCost)||0,real=Number(p.realCost)||avg;
   const live=Number(q[symbol]),closed=Number(latestClose?.prices?.[symbol]);
-  const price=Number.isFinite(live)&&live>0?live:(Number.isFinite(closed)&&closed>0?closed:null);
+  const purchasePriceFallback=(p.purchaseDate===today&&avg>0)?avg:null;
+  const price=Number.isFinite(live)&&live>0?live:(Number.isFinite(closed)&&closed>0?closed:(Number.isFinite(purchasePriceFallback)&&purchasePriceFallback>0?purchasePriceFallback:null));
   if(!(Number.isFinite(live)&&live>0)){
    if(price!=null)fallbackPriceSymbols.push(symbol);
    else missingPriceSymbols.push(symbol);
