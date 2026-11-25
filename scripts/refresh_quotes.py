@@ -26,6 +26,10 @@ def main():
     if missing:
         raise SystemExit("Live quote API missing: " + ",".join(missing))
 
+    altins1_status = (q.get("quoteStatusBySymbol") or {}).get("ALTINS1") or {}
+    if altins1_status.get("status") != "fresh" or altins1_status.get("provider") != "Midas":
+        raise SystemExit("ALTINS1 is not fresh from Midas: " + str(altins1_status))
+
     gold = q.get("goldGramTRY")
     if not isinstance(gold, (int, float)) or gold <= 0:
         raise SystemExit("Live Doviz.com gram-gold price missing")
