@@ -215,7 +215,7 @@ function portfolioSummary(balance,quotes,positions,closingHistory){
   const live=Number(q[symbol]),closed=Number(latestClose?.prices?.[symbol]);
   const hasLive=Number.isFinite(live)&&live>0;
   const hasClose=Number.isFinite(closed)&&closed>0;
-  const purchasePriceFallback=(p.purchaseDate===today&&avg>0)?avg:null;
+  const purchasePriceFallback=(p.purchaseDate&&avg>0)?avg:null;
   const usedPurchasePriceFallback=!hasLive&&!hasClose&&Number.isFinite(purchasePriceFallback)&&purchasePriceFallback>0;
   const price=hasLive?live:(hasClose?closed:(usedPurchasePriceFallback?purchasePriceFallback:null));
   if(!hasLive){
@@ -248,7 +248,7 @@ function portfolioSummary(balance,quotes,positions,closingHistory){
  const total=money(Object.values(components).reduce((sum,x)=>sum+x,0));
  const nominal=money(nominalCostTotal),real=money(realCostTotal);
  return {
-  ...components,portfolioValue,total,complete:missingPriceSymbols.length===0,
+  ...components,portfolioValue,total,complete:missingPriceSymbols.length===0&&purchasePriceFallbackSymbols.length===0,
   missingPriceSymbols:[...new Set(missingPriceSymbols)],fallbackPriceSymbols,
   purchasePriceFallbackSymbols:[...new Set(purchasePriceFallbackSymbols)],
   fallbackPriceDate:fallbackPriceSymbols.length?latestClose?.date||null:null,
