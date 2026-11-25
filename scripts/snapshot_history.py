@@ -44,6 +44,7 @@ def main():
 
     fallback = summary.get("fallbackPriceSymbols") or []
     purchase_fallback = summary.get("purchasePriceFallbackSymbols") or []
+    stale = summary.get("stalePriceSymbols") or []
     if fallback:
         print(
             "WARNING: closing archive fallback used for "
@@ -57,6 +58,12 @@ def main():
             "WARNING: purchase-cost fallback used for "
             + ", ".join(purchase_fallback)
             + "; these are not live market prices."
+        )
+    if stale:
+        print(
+            "WARNING: stale cached prices used for "
+            + ", ".join(stale)
+            + "; these are not current quotes."
         )
 
     snapshot = {
@@ -79,6 +86,7 @@ def main():
         "valuationComplete": bool(summary.get("complete", True)),
         "fallbackPriceSymbols": fallback,
         "purchasePriceFallbackSymbols": purchase_fallback,
+        "stalePriceSymbols": stale,
         "fallbackPriceDate": summary.get("fallbackPriceDate"),
     }
 
