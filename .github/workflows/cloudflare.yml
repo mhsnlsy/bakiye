@@ -86,23 +86,31 @@ jobs:
           }
           NODE
 
-      - name: Publish 30-day stock closing archive seed
+      # R2 is the live store for daily snapshots (written by archive-closing-prices.yml).
+      # The repo copies are only seeds: never overwrite R2 history on a normal deploy,
+      # otherwise every push wipes the snapshots collected since the last commit.
+      - name: Seed history and closing archive in R2 only if missing
         if: github.event_name == 'push'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -f data/history/stock-closing.json ]; then
-            npx wrangler@latest r2 object put bakiye-data/history/stock-closing.json --file=data/history/stock-closing.json --content-type=application/json --remote
-          fi
-
-      - name: Publish canonical history to R2
-        if: github.event_name == 'push'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          npx wrangler@latest r2 object put bakiye-data/history.json --file=data/history.json --content-type=application/json --remote
+          seed_if_missing() {
+            key="$1"; file="$2"
+            [ -f "$file" ] || return 0
+            if out=$(npx wrangler@latest r2 object get "bakiye-data/$key" --file="/tmp/existing-$(basename "$key")" --remote 2>&1); then
+              echo "R2 already has $key; keeping it."
+            elif echo "$out" | grep -qiE "does not exist|not found|10007"; then
+              echo "R2 has no $key; seeding from $file."
+              npx wrangler@latest r2 object put "bakiye-data/$key" --file="$file" --content-type=application/json --remote
+            else
+              echo "$out"
+              echo "Could not check $key in R2; refusing to overwrite it."
+              exit 1
+            fi
+          }
+          seed_if_missing history.json data/history.json
+          seed_if_missing history/stock-closing.json data/history/stock-closing.json
 
       - name: Publish canonical TLREF and real costs to R2
         env:

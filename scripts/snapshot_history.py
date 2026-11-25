@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Record the daily portfolio snapshot from the Worker’s unified valuation."""
 import json
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -9,6 +10,18 @@ DASHBOARD_FILE = Path("/tmp/dashboard.json")
 HISTORY_FILE = Path("/tmp/history.json")
 RETENTION_DAYS = 700
 ISTANBUL = ZoneInfo("Europe/Istanbul")
+SNAPSHOT_CUTOFF = timedelta(hours=18, minutes=40)
+
+
+def snapshot_date(now_utc):
+    """Day key of the 18:40 Istanbul snapshot.
+
+    GitHub's scheduled runs are often hours late (sometimes after midnight), so the
+    calendar date of the run time cannot be used. A run belongs to the day whose
+    18:40 mark most recently passed: 18:45 same day -> that day, 01:40 next day ->
+    the previous day.
+    """
+    return (now_utc.astimezone(ISTANBUL) - SNAPSHOT_CUTOFF).date()
 
 
 def main():
@@ -18,6 +31,20 @@ def main():
     quotes = dashboard.get("quotes") or {}
     tlref = dashboard.get("tlref") or {}
 
+    now = datetime.now(timezone.utc)
+    today = snapshot_date(now)
+    today_key = today.isoformat()
+
+    # First successful snapshot of a day locks it: late retries must not overwrite it.
+    existing_history = dashboard.get("history") or {}
+    if (
+        any(row.get("date") == today_key for row in (existing_history.get("snapshots") or []))
+        and not os.environ.get("SNAPSHOT_FORCE")
+    ):
+        HISTORY_FILE.write_text(json.dumps(existing_history, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"18:40 snapshot already exists for {today_key}; keeping the first one.")
+        return
+
     if not positions:
         raise SystemExit("Snapshot refused: unified dashboard has no positions.")
     if not summary:
@@ -26,10 +53,6 @@ def main():
     missing = summary.get("missingPriceSymbols") or []
     if missing:
         raise SystemExit("Snapshot refused; missing prices: " + ", ".join(missing))
-
-    now = datetime.now(timezone.utc)
-    today = now.astimezone(ISTANBUL).date()
-    today_key = today.isoformat()
 
     components = {
         key: round(float(summary.get(key) or 0), 2)

@@ -1,8 +1,12 @@
 import json
-from datetime import datetime, timezone
+import os
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 ARCHIVE="/tmp/stock-closing-history.json"
 SYMBOLS=["TAVHL","KARSN","THYAO","CGCAM","SISE","ZPLIB.F"]
+ISTANBUL=ZoneInfo("Europe/Istanbul")
+CUTOFF=timedelta(hours=18, minutes=40)
 
 def main():
     with open("/tmp/quotes.json", encoding="utf-8") as f:
@@ -14,7 +18,9 @@ def main():
         raise SystemExit("Missing closing prices: "+",".join(missing))
 
     now=datetime.now(timezone.utc)
-    date=now.date().isoformat()
+    # GitHub schedules can run hours late (even after midnight): key the entry by the
+    # day whose 18:40 Istanbul mark most recently passed, not by the run's UTC date.
+    date=(now.astimezone(ISTANBUL)-CUTOFF).date().isoformat()
     entry={
         "date":date,
         "capturedAt":now.isoformat().replace("+00:00","Z"),
@@ -29,6 +35,13 @@ def main():
             archive=json.load(f)
     except FileNotFoundError:
         archive={"version":1,"retentionDays":30,"updatedAt":None,"entries":[]}
+
+    if any(e.get("date") == date for e in archive.get("entries",[])) and not os.environ.get("SNAPSHOT_FORCE"):
+        # First successful run of a day locks it; late retries keep the archive as is.
+        with open(ARCHIVE,"w",encoding="utf-8") as f:
+            json.dump(archive,f,ensure_ascii=False,indent=2)
+        print("Closing archive already has", date, "- keeping the first entry.")
+        return
 
     entries=[e for e in archive.get("entries",[]) if e.get("date") != date]
     entries.append(entry)
