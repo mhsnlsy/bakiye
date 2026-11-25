@@ -208,7 +208,7 @@ export default{async fetch(req,env,ctx){if(req.method==="OPTIONS")return new Res
  const cached=await read(env,"quotes.json","/data/quotes.json");
  const age=cached?.lastAttempt?Date.now()-Date.parse(cached.lastAttempt):Infinity;
  const goldNeedsRefresh=cached?.goldPriceSource!=="Döviz.com · Gram Altın satış";
- if(age>=90000||goldNeedsRefresh){
+ if(u.searchParams.has("force")||age>=90000||goldNeedsRefresh){
    try{const fresh=await liveQuotes(env);ctx.waitUntil(put(env,"quotes.json",fresh).catch(()=>{}));return out(fresh)}
    catch(e){return out(cached||{source:"OYAK Yatırım",sourceUrl:"OYAK Yatırım",quotes:{},fx:{},quoteTimes:{},quoteFetchedAt:{},quoteStatusBySymbol:{},lastRefresh:null,lastAttempt:null,missing:STOCKS,errors:["OYAK verisi henüz alınmadı"],sourceStatus:{oyak:"unavailable",refreshMethod:"Cloudflare Worker · 2 dakika"}})}
  }
