@@ -208,12 +208,16 @@ function portfolioSummary(balance,quotes,positions,closingHistory){
  const latestClose=closes.at(-1)||null;
  const money=x=>Math.round((Number(x)||0)*100)/100;
  let stocks=0,funds=0,nominalCostTotal=0,realCostTotal=0,tlrefCumulativeCostAdded=0,tlrefDailyCostAdded=0,positionCount=0,dailyTlrefComplete=positions.length>0;
- const fallbackPriceSymbols=[],purchasePriceFallbackSymbols=[],missingPriceSymbols=[];
+ const fallbackPriceSymbols=[],purchasePriceFallbackSymbols=[],stalePriceSymbols=[],missingPriceSymbols=[];
  for(const p of positions){
   const symbol=String(p.symbol||"");
   const qty=Number(p.qty)||0,avg=Number(p.avgCost)||0,real=Number(p.realCost)||avg;
   const live=Number(q[symbol]),closed=Number(latestClose?.prices?.[symbol]);
+  const quoteMeta=quotes?.quoteStatusBySymbol?.[symbol]||{};
   const hasLive=Number.isFinite(live)&&live>0;
+  const isFreshQuote=quoteMeta.status?quoteMeta.status==="fresh":true;
+  const isStaleQuote=hasLive&&!isFreshQuote;
+  if(isStaleQuote)stalePriceSymbols.push(symbol);
   const hasClose=Number.isFinite(closed)&&closed>0;
   const purchasePriceFallback=(p.purchaseDate&&avg>0)?avg:null;
   const usedPurchasePriceFallback=!hasLive&&!hasClose&&Number.isFinite(purchasePriceFallback)&&purchasePriceFallback>0;
@@ -248,9 +252,10 @@ function portfolioSummary(balance,quotes,positions,closingHistory){
  const total=money(Object.values(components).reduce((sum,x)=>sum+x,0));
  const nominal=money(nominalCostTotal),real=money(realCostTotal);
  return {
-  ...components,portfolioValue,total,complete:missingPriceSymbols.length===0&&purchasePriceFallbackSymbols.length===0,
+  ...components,portfolioValue,total,complete:missingPriceSymbols.length===0&&purchasePriceFallbackSymbols.length===0&&stalePriceSymbols.length===0,
   missingPriceSymbols:[...new Set(missingPriceSymbols)],fallbackPriceSymbols,
   purchasePriceFallbackSymbols:[...new Set(purchasePriceFallbackSymbols)],
+  stalePriceSymbols:[...new Set(stalePriceSymbols)],
   fallbackPriceDate:fallbackPriceSymbols.length?latestClose?.date||null:null,
   nominalCostTotal:nominal,realCostTotal:real,
   nominalPnl:money(portfolioValue-nominal),realPnl:money(portfolioValue-real),
