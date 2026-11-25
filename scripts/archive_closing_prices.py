@@ -21,7 +21,7 @@ def main():
         "source":q.get("source","OYAK Yatırım"),
         "sourceUrl":q.get("sourceUrl",""),
         "stockSourceUrls":q.get("stockSourceUrls",{}),
-        "prices":{**{s:float(prices[s]) for s in SYMBOLS},"ALTINS1":float(prices["ALTINS1"]) if isinstance(prices.get("ALTINS1"),(int,float)) and prices["ALTINS1"]>0 else None}
+        "prices":{**{s:float(prices[s]) for s in SYMBOLS},"ALTINS1":float(prices["ALTINS1"]) if isinstance(prices.get("ALTINS1"),(int,float)) and prices["ALTINS1"]>0 and (q.get("quoteStatusBySymbol") or {}).get("ALTINS1",{}).get("status")=="fresh" and (q.get("quoteStatusBySymbol") or {}).get("ALTINS1",{}).get("provider")=="Midas" else None}
     }
 
     try:
