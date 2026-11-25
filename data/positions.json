@@ -70,5 +70,19 @@
     "realCostUpdatedAt": "2026-11-25",
     "dailyTlrefCostAdded": 0.1653,
     "dailyTlrefCostUpdatedAt": "2026-11-25"
+  },
+  {
+    "symbol": "ALTINS1",
+    "name": "Darphane Altın Sertifikası (ALTIN.S1)",
+    "type": "gold_certificate",
+    "qty": 20,
+    "avgCost": 68.3,
+    "realCost": 68.3,
+    "tlrefCostAdded": 0,
+    "purchaseDate": "2026-11-25",
+    "realCostBaseDate": "2026-11-25",
+    "realCostUpdatedAt": "2026-11-25",
+    "dailyTlrefCostAdded": 0,
+    "dailyTlrefCostUpdatedAt": "2026-11-25"
   }
 ]
