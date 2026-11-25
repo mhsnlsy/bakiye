@@ -3,7 +3,7 @@ const GOLD_URL="https://altin.doviz.com/gram-altin";
 const TLREF="https://www.borsaistanbul.com/endeksler/tlref";
 const TLREF_FALLBACK="https://borsa.doviz.com/endeksler/tlref-turk-lirasi-gecelik-referans-faiz-orani/tarihsel-veri";
 const STOCKS=["TAVHL","KARSN","THYAO","CGCAM","SISE","ZPLIB.F","ALTINS1"];
-const MIDAS_URL="https://www.getmidas.com/canli-borsa";
+const MIDAS_URL="https://www.getmidas.com/canli-borsa/altins1-hisse/";
 const SOURCE_SYMBOL={"ZPLIB.F":"ZPLIB"};
 const FXC=["USD","EUR","GBP"];
 const TCMB="https://www.tcmb.gov.tr/kurlar/today.xml";
@@ -49,12 +49,14 @@ function stockQuote(h,s){
  return {price:null,time:null};
 }
 function midasQuote(h,s){
- const symbol=String(s).trim().toUpperCase();
- const row=cells(h).find(r=>r.some(value=>value.trim().toUpperCase()===symbol));
- if(!row)return {price:null,time:null};
- const index=row.findIndex(value=>value.trim().toUpperCase()===symbol);
- const price=num(row[index+1]);
- return {price:price!=null&&price>0?price:null,time:null};
+ // Read the instrument-specific "Güncel Fiyat" box, not a generic
+ // live-market list or another instrument's row.
+ const plain=text(h);
+ const match=plain.match(/₺\\s*([0-9][0-9.,]*)\\s+Güncel\\s+Fiyat\\b/i);
+ if(!match)return {price:null,time:null,error:"ALTINS1 Güncel Fiyat kutusu bulunamadı"};
+ const price=num(match[1]);
+ const time=(plain.match(/Son güncelleme:\\s*((?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?)/i)||[])[1]||null;
+ return {price:price!=null&&price>0?price:null,time,error:price!=null&&price>0?null:"Güncel Fiyat değeri okunamadı"};
 }
 function fx(h,c){const rows=cells(h),target=String(c).trim().toUpperCase();for(const r of rows){const i=r.findIndex(x=>x.trim().toUpperCase().startsWith(target+" "));if(i>=0){for(let j=i+1;j<r.length;j++){const p=num(r[j]);if(p!=null)return p}}}const t=text(h),m=t.match(new RegExp("\\b"+target+"\\s+[^0-9]{1,80}?([0-9]+(?:[.,][0-9]+)?)","i"));return m?num(m[1]):null}
 const TR_MONTHS={ocak:1,"şubat":2,mart:3,nisan:4,"mayıs":5,haziran:6,temmuz:7,"ağustos":8,"eylül":9,ekim:10,"kasım":11,"aralık":12};
@@ -85,7 +87,7 @@ async function liveQuotes(env){
  const missing=[],errors=[],now=new Date().toISOString();
  const results=await Promise.allSettled(STOCKS.map(async s=>{
    if(!pages[s])throw new Error("Fiyat kaynağı URL eksik");
-   if(s==="ALTINS1")return await get(MIDAS_URL,2,"https://www.getmidas.com/");
+   if(s==="ALTINS1")return await get(MIDAS_URL,2,MIDAS_URL);
    const urls=[pages[s],pages[s].replace("https://www.oyakyatirim.com.tr/","https://oyakyatirim.com.tr/")];
    let lastErr;for(const u of urls){try{return await get(u)}catch(e){lastErr=e}}
    throw lastErr||new Error("OYAK isteği başarısız")
@@ -94,7 +96,7 @@ async function liveQuotes(env){
  for(let i=0;i<STOCKS.length;i++){
    const s=STOCKS[i],r=results[i];
    let price=null,quoteTime=null,error=null;
-   if(r.status==="fulfilled"){const parsed=s==="ALTINS1"?midasQuote(r.value,s):stockQuote(r.value,SOURCE_SYMBOL[s]||s);price=parsed.price;quoteTime=parsed.time;if(price==null||price<=0)error=(s==="ALTINS1"?"Midas":"OYAK")+" fiyatı ayrıştırılamadı";}
+   if(r.status==="fulfilled"){const parsed=s==="ALTINS1"?midasQuote(r.value,s):stockQuote(r.value,SOURCE_SYMBOL[s]||s);price=parsed.price;quoteTime=parsed.time;if(price==null||price<=0)error=parsed.error||(s==="ALTINS1"?"Midas Güncel Fiyat kutusu ayrıştırılamadı":"OYAK fiyatı ayrıştırılamadı");}
    else error=String(r.reason?.message||r.reason||(s==="ALTINS1"?"Midas":"OYAK")+" isteği başarısız");
    if(price!=null&&price>0){
      q[s]=price;fulfilled++;if(quoteTime)quoteTimes[s]=quoteTime;quoteFetchedAt[s]=now;
