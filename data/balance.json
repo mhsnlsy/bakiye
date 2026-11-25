@@ -49,6 +49,11 @@
       "label": "Nakit",
       "value": 1000,
       "category": "try"
+    },
+    "midas": {
+      "label": "Midas",
+      "value": 1880,
+      "category": "try"
     }
   },
   "monthlyObligations": {
