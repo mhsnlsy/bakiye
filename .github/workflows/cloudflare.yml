@@ -65,7 +65,7 @@ jobs:
       - name: Verify live Doviz.com gram-gold quote
         run: |
           node --input-type=module <<'NODE'
-          const url = "https://bakiye.muhsin-ulusoy.workers.dev/api/quotes?smoke=" + Date.now();
+          const url = "https://bakiye.muhsin-ulusoy.workers.dev/api/quotes?force=1&smoke=" + Date.now();
           const response = await fetch(url, { cache: "no-store" });
           if (!response.ok) throw new Error("Quote API HTTP " + response.status);
           const data = await response.json();
@@ -76,12 +76,20 @@ jobs:
             quoteTime: data.goldPriceTime,
             error: data.goldPriceError
           };
+          const altins1 = Number(data.quotes?.ALTINS1);
+          const altins1Status = data.quoteStatusBySymbol?.ALTINS1?.status;
+          const altins1Provider = data.quoteStatusBySymbol?.ALTINS1?.provider;
+          check.ALTINS1 = { price: altins1, status: altins1Status, provider: altins1Provider };
           console.log("Doviz.com gram-gold smoke test:", JSON.stringify(check));
           if (data.goldPriceSource !== "Döviz.com · Gram Altın satış" ||
               data.goldPriceStatus !== "fresh" ||
               !Number.isFinite(Number(data.goldGramTRY)) ||
               Number(data.goldGramTRY) <= 0) {
             throw new Error("Live Doviz.com gram-gold quote is not fresh.");
+          }
+          if (!Number.isFinite(altins1) || altins1 <= 0 ||
+              altins1Status !== "fresh" || altins1Provider !== "Midas") {
+            throw new Error("Live Midas ALTINS1 quote is not fresh: " + JSON.stringify(check.ALTINS1));
           }
           NODE
 
@@ -129,6 +137,12 @@ jobs:
           if (Number(bySymbol.get("CGCAM")?.qty) !== 718) {
             throw new Error("CGCAM quantity not synced to dashboard API.");
           }
+          if (Number(bySymbol.get("ALTINS1")?.qty) !== 20) {
+            throw new Error("ALTINS1 quantity not synced to dashboard API.");
+          }
+          if ((data.summary.missingPriceSymbols || []).includes("ALTINS1")) {
+            throw new Error("ALTINS1 is missing a current/archived market price.");
+          }
           const s = data.summary;
           const parts = ["stocks","funds","try","bnc","cashFx","bankFx","gold","receivable"];
           const recomputed = Math.round(parts.reduce((sum, key) => sum + Number(s[key] || 0), 0) * 100) / 100;
@@ -142,6 +156,8 @@ jobs:
             positions: data.positions.length,
             totalLots: s.positionCount,
             CGCAM: bySymbol.get("CGCAM").qty,
+            ALTINS1: bySymbol.get("ALTINS1").qty,
+            ALTINS1Price: data.quotes.quotes.ALTINS1,
             stocks: s.stocks,
             funds: s.funds,
             portfolioValue: s.portfolioValue,
