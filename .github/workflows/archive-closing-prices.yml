@@ -98,7 +98,9 @@ jobs:
           entries=x.get("entries",[])
           assert len(entries) <= 30
           assert entries
-          assert all(set(e.get("prices",{})) >= {"TAVHL","KARSN","THYAO","CGCAM","SISE","ZPLIB.F","ALTINS1"} for e in entries)
+          # Older seed entries predate ALTINS1; only the newest entry must be complete.
+          assert set(entries[-1].get("prices",{})) >= {"TAVHL","KARSN","THYAO","CGCAM","SISE","ZPLIB.F","ALTINS1"}
+          assert [e["date"] for e in entries] == sorted({e["date"] for e in entries}), "duplicate or unsorted dates"
           print("Archive entries:", len(entries))
           print("Latest:", entries[-1])
           PY
