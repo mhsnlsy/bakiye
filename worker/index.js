@@ -52,10 +52,10 @@ function midasQuote(h,s){
  // Read the instrument-specific "Güncel Fiyat" box, not a generic
  // live-market list or another instrument's row.
  const plain=text(h);
- const match=plain.match(/₺\\s*([0-9][0-9.,]*)\\s+Güncel\\s+Fiyat\\b/i);
+ const match=plain.match(/₺\s*([0-9][0-9.,]*)\s+Güncel\s+Fiyat\b/i);
  if(!match)return {price:null,time:null,error:"ALTINS1 Güncel Fiyat kutusu bulunamadı"};
  const price=num(match[1]);
- const time=(plain.match(/Son güncelleme:\\s*((?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?)/i)||[])[1]||null;
+ const time=(plain.match(/Son güncelleme:\s*((?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)/i)||[])[1]||null;
  return {price:price!=null&&price>0?price:null,time,error:price!=null&&price>0?null:"Güncel Fiyat değeri okunamadı"};
 }
 function fx(h,c){const rows=cells(h),target=String(c).trim().toUpperCase();for(const r of rows){const i=r.findIndex(x=>x.trim().toUpperCase().startsWith(target+" "));if(i>=0){for(let j=i+1;j<r.length;j++){const p=num(r[j]);if(p!=null)return p}}}const t=text(h),m=t.match(new RegExp("\\b"+target+"\\s+[^0-9]{1,80}?([0-9]+(?:[.,][0-9]+)?)","i"));return m?num(m[1]):null}
