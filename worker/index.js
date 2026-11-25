@@ -208,15 +208,19 @@ function portfolioSummary(balance,quotes,positions,closingHistory){
  const latestClose=closes.at(-1)||null;
  const money=x=>Math.round((Number(x)||0)*100)/100;
  let stocks=0,funds=0,nominalCostTotal=0,realCostTotal=0,tlrefCumulativeCostAdded=0,tlrefDailyCostAdded=0,positionCount=0,dailyTlrefComplete=positions.length>0;
- const fallbackPriceSymbols=[],missingPriceSymbols=[];
+ const fallbackPriceSymbols=[],purchasePriceFallbackSymbols=[],missingPriceSymbols=[];
  for(const p of positions){
   const symbol=String(p.symbol||"");
   const qty=Number(p.qty)||0,avg=Number(p.avgCost)||0,real=Number(p.realCost)||avg;
   const live=Number(q[symbol]),closed=Number(latestClose?.prices?.[symbol]);
+  const hasLive=Number.isFinite(live)&&live>0;
+  const hasClose=Number.isFinite(closed)&&closed>0;
   const purchasePriceFallback=(p.purchaseDate===today&&avg>0)?avg:null;
-  const price=Number.isFinite(live)&&live>0?live:(Number.isFinite(closed)&&closed>0?closed:(Number.isFinite(purchasePriceFallback)&&purchasePriceFallback>0?purchasePriceFallback:null));
-  if(!(Number.isFinite(live)&&live>0)){
-   if(price!=null)fallbackPriceSymbols.push(symbol);
+  const usedPurchasePriceFallback=!hasLive&&!hasClose&&Number.isFinite(purchasePriceFallback)&&purchasePriceFallback>0;
+  const price=hasLive?live:(hasClose?closed:(usedPurchasePriceFallback?purchasePriceFallback:null));
+  if(!hasLive){
+   if(hasClose)fallbackPriceSymbols.push(symbol);
+   else if(usedPurchasePriceFallback)purchasePriceFallbackSymbols.push(symbol);
    else missingPriceSymbols.push(symbol);
   }
   const market=price==null?0:price*qty;
@@ -246,6 +250,7 @@ function portfolioSummary(balance,quotes,positions,closingHistory){
  return {
   ...components,portfolioValue,total,complete:missingPriceSymbols.length===0,
   missingPriceSymbols:[...new Set(missingPriceSymbols)],fallbackPriceSymbols,
+  purchasePriceFallbackSymbols:[...new Set(purchasePriceFallbackSymbols)],
   fallbackPriceDate:fallbackPriceSymbols.length?latestClose?.date||null:null,
   nominalCostTotal:nominal,realCostTotal:real,
   nominalPnl:money(portfolioValue-nominal),realPnl:money(portfolioValue-real),
