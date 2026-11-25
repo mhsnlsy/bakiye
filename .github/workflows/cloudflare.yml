@@ -140,6 +140,12 @@ jobs:
           if (Number(bySymbol.get("ALTINS1")?.qty) !== 20) {
             throw new Error("ALTINS1 quantity not synced to dashboard API.");
           }
+          if (Math.abs(Number(bySymbol.get("ALTINS1")?.avgCost) - 68.30) >= 0.001) {
+            throw new Error("ALTINS1 average purchase cost is incorrect.");
+          }
+          if (Number(data.balance.accounts?.nkolay?.value) !== 77800) {
+            throw new Error("N Kolay balance is not 77,800 TL.");
+          }
           if ((data.summary.missingPriceSymbols || []).includes("ALTINS1")) {
             throw new Error("ALTINS1 is missing a current/archived market price.");
           }
