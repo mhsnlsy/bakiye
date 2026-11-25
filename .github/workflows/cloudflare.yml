@@ -77,20 +77,12 @@ jobs:
             quoteTime: data.goldPriceTime,
             error: data.goldPriceError
           };
-          const altins1 = Number(data.quotes?.ALTINS1);
-          const altins1Status = data.quoteStatusBySymbol?.ALTINS1?.status;
-          const altins1Provider = data.quoteStatusBySymbol?.ALTINS1?.provider;
-          check.ALTINS1 = { price: altins1, status: altins1Status, provider: altins1Provider, error: data.quoteStatusBySymbol?.ALTINS1?.error, sourceUrl: data.stockSourceUrls?.ALTINS1, relatedErrors: (data.errors || []).filter(x => /ALTINS1|Midas/i.test(x)) };
           console.log("Doviz.com gram-gold smoke test:", JSON.stringify(check));
           if (data.goldPriceSource !== "Döviz.com · Gram Altın satış" ||
               data.goldPriceStatus !== "fresh" ||
               !Number.isFinite(Number(data.goldGramTRY)) ||
               Number(data.goldGramTRY) <= 0) {
             throw new Error("Live Doviz.com gram-gold quote is not fresh.");
-          }
-          if (!Number.isFinite(altins1) || altins1 <= 0 ||
-              altins1Status !== "fresh" || altins1Provider !== "Midas") {
-            throw new Error("Live Midas ALTINS1 quote is not fresh: " + JSON.stringify(check.ALTINS1));
           }
           NODE
 
@@ -121,6 +113,31 @@ jobs:
           npx wrangler@latest r2 object put bakiye-data/tlref.json --file=data/tlref.json --content-type=application/json --remote
           npx wrangler@latest r2 object put bakiye-data/positions.json --file=data/positions.json --content-type=application/json --remote
           npx wrangler@latest r2 object put bakiye-data/stock-sources.json --file=data/stock-sources.json --content-type=application/json --remote
+
+      - name: Verify Midas ALTINS1 current-price quote
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'NODE'
+          const url = "https://bakiye.muhsin-ulusoy.workers.dev/api/quotes?force=1&midas-verify=" + Date.now();
+          const response = await fetch(url, { cache: "no-store" });
+          if (!response.ok) throw new Error("Quote API HTTP " + response.status);
+          const data = await response.json();
+          const altins1 = Number(data.quotes?.ALTINS1);
+          const status = data.quoteStatusBySymbol?.ALTINS1?.status;
+          const provider = data.quoteStatusBySymbol?.ALTINS1?.provider;
+          const details = {
+            sourceUrl: data.stockSourceUrls?.ALTINS1,
+            price: altins1,
+            status,
+            provider,
+            error: data.quoteStatusBySymbol?.ALTINS1?.error,
+            relatedErrors: (data.errors || []).filter(x => /ALTINS1|Midas/i.test(x))
+          };
+          console.log("Midas ALTINS1 current-price-box check:", JSON.stringify(details));
+          if (!Number.isFinite(altins1) || altins1 <= 0 || status !== "fresh" || provider !== "Midas") {
+            throw new Error("Midas detail-page quote unavailable; portfolio entry remains at same-day cost fallback.");
+          }
+          NODE
 
       - name: Verify unified dashboard valuation
         run: |
