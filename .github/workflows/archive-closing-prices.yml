@@ -86,7 +86,7 @@ jobs:
           entries=x.get("entries",[])
           assert len(entries) <= 30
           assert entries
-          assert all(set(e.get("prices",{})) >= {"TAVHL","KARSN","THYAO","CGCAM","SISE","ZPLIB.F"} for e in entries)
+          assert all(set(e.get("prices",{})) >= {"TAVHL","KARSN","THYAO","CGCAM","SISE","ZPLIB.F","ALTINS1"} for e in entries)
           print("Archive entries:", len(entries))
           print("Latest:", entries[-1])
           PY
