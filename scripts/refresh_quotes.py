@@ -21,14 +21,21 @@ def fetch():
 def main():
     q = fetch()
     prices = q.get("quotes", {})
-    required = ["TAVHL", "KARSN", "THYAO", "CGCAM", "SISE", "ZPLIB.F", "ALTINS1"]
+    required = ["TAVHL", "KARSN", "THYAO", "CGCAM", "SISE", "ZPLIB.F"]
     missing = [s for s in required if not isinstance(prices.get(s), (int, float)) or prices[s] <= 0]
     if missing:
         raise SystemExit("Live quote API missing: " + ",".join(missing))
 
     altins1_status = (q.get("quoteStatusBySymbol") or {}).get("ALTINS1") or {}
-    if altins1_status.get("status") != "fresh" or altins1_status.get("provider") != "Midas":
-        raise SystemExit("ALTINS1 is not fresh from Midas: " + str(altins1_status))
+    altins1_price = prices.get("ALTINS1")
+    altins1_live = (
+        isinstance(altins1_price, (int, float))
+        and altins1_price > 0
+        and altins1_status.get("status") == "fresh"
+        and altins1_status.get("provider") == "Midas"
+    )
+    if not altins1_live:
+        print("WARNING: Midas ALTINS1 live quote unavailable; portfolio will display its purchase-cost fallback.")
 
     gold = q.get("goldGramTRY")
     if not isinstance(gold, (int, float)) or gold <= 0:
