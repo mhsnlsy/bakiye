@@ -39,15 +39,27 @@ jobs:
           npx wrangler@latest r2 object put bakiye-data/quotes.json --file=/tmp/quotes.json --content-type=application/json --remote
       - name: Build 30-day closing archive
         run: python3 scripts/archive_closing_prices.py
-      - name: Download balance, positions and TLREF
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Fetch unified dashboard valuation
         run: |
-          npx wrangler@latest r2 object get bakiye-data/balance.json --file=/tmp/balance.json --remote
-          npx wrangler@latest r2 object get bakiye-data/positions.json --file=/tmp/positions.json --remote
-          npx wrangler@latest r2 object get bakiye-data/tlref.json --file=/tmp/tlref.json --remote
-          npx wrangler@latest r2 object get bakiye-data/history.json --file=/tmp/history.json --remote || echo '{"version":1,"frequency":"daily","startDate":null,"retentionDays":700,"updatedAt":null,"snapshots":[]}' > /tmp/history.json
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const url = "https://bakiye.muhsin-ulusoy.workers.dev/api/dashboard?snapshot=" + Date.now();
+          const response = await fetch(url, { cache: "no-store" });
+          if (!response.ok) throw new Error("Dashboard API HTTP " + response.status);
+          const data = await response.json();
+          if (!data.summary || !Array.isArray(data.positions) || !data.history) {
+            throw new Error("Unified dashboard payload is incomplete.");
+          }
+          fs.writeFileSync("/tmp/dashboard.json", JSON.stringify(data));
+          console.log("Fetched dashboard valuation:", JSON.stringify({
+            positions: data.positions.length,
+            CGCAM: data.positions.find(p => p.symbol === "CGCAM")?.qty,
+            portfolioValue: data.summary.portfolioValue,
+            total: data.summary.total,
+            missingPriceSymbols: data.summary.missingPriceSymbols,
+            fallbackPriceSymbols: data.summary.fallbackPriceSymbols
+          }));
+          NODE
       - name: Build 18:40 asset snapshot
         run: python3 scripts/snapshot_history.py
       - name: Publish 18:40 asset snapshot
