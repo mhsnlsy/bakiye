@@ -96,10 +96,27 @@ async function getMidasPage(){
  const failures=[];
  for(const url of urls){
   try{
-   const response=await fetch(url,{headers,redirect:"follow",signal:AbortSignal.timeout(15000)});
+   const response=await fetch(url,{headers,redirect:"follow",signal:AbortSignal.timeout(12000)});
    if(response.ok)return await response.text();
    failures.push(url+" HTTP "+response.status);
   }catch(error){failures.push(url+" "+String(error?.message||error))}
+ }
+ // Midas blocks direct Cloudflare Worker requests with HTTP 403 in some regions.
+ // The reader fetches the same Midas detail URL and returns its page text; we
+ // still extract only the adjacent "Güncel Fiyat" value from that exact page.
+ const readerUrl="https://r.jina.ai/http://www.getmidas.com/canli-borsa/altins1-hisse/";
+ try{
+  const response=await fetch(readerUrl,{
+   headers:{"Accept":"text/plain","X-Return-Format":"text","X-No-Cache":"true","User-Agent":"BakiyeQuoteReader/1.0"},
+   redirect:"follow",
+   signal:AbortSignal.timeout(20000)
+  });
+  if(!response.ok)throw new Error("Reader HTTP "+response.status);
+  const body=await response.text();
+  if(!/Güncel\s+Fiyat/i.test(body))throw new Error("Reader response does not contain the Midas Güncel Fiyat box");
+  return body;
+ }catch(error){
+  failures.push("Midas page reader "+String(error?.message||error));
  }
  throw new Error("Midas ALTINS1 page unavailable: "+failures.join(" | "));
 }
