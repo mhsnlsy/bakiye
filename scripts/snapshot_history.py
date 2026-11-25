@@ -43,6 +43,7 @@ def main():
         )
 
     fallback = summary.get("fallbackPriceSymbols") or []
+    purchase_fallback = summary.get("purchasePriceFallbackSymbols") or []
     if fallback:
         print(
             "WARNING: closing archive fallback used for "
@@ -50,6 +51,12 @@ def main():
             + " (archive date "
             + str(summary.get("fallbackPriceDate") or "unknown")
             + ")."
+        )
+    if purchase_fallback:
+        print(
+            "WARNING: purchase-cost fallback used for "
+            + ", ".join(purchase_fallback)
+            + "; these are not live market prices."
         )
 
     snapshot = {
@@ -71,6 +78,7 @@ def main():
         "quoteSource": quotes.get("source") or "OYAK Yatırım",
         "valuationComplete": bool(summary.get("complete", True)),
         "fallbackPriceSymbols": fallback,
+        "purchasePriceFallbackSymbols": purchase_fallback,
         "fallbackPriceDate": summary.get("fallbackPriceDate"),
     }
 
