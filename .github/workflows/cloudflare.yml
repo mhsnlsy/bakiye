@@ -119,6 +119,7 @@ jobs:
           npx wrangler@latest r2 object put bakiye-data/balance.json --file=data/balance.json --content-type=application/json --remote
           npx wrangler@latest r2 object put bakiye-data/tlref.json --file=data/tlref.json --content-type=application/json --remote
           npx wrangler@latest r2 object put bakiye-data/positions.json --file=data/positions.json --content-type=application/json --remote
+          npx wrangler@latest r2 object put bakiye-data/stock-sources.json --file=data/stock-sources.json --content-type=application/json --remote
 
       - name: Verify unified dashboard valuation
         run: |
