@@ -136,6 +136,58 @@ async function tlref(env,ctx){
  const historical=[...map].sort(([a],[b])=>a.localeCompare(b)).map(([date,rate])=>({date,rate})),last=historical.at(-1),stopaj=Number(old.stopaj??.175),now=new Date().toISOString();
  const v={...old,source:sourceUsed===TLREF?"Borsa İstanbul TLREF":"Borsa İstanbul TLREF · doğrulama kaynağı",sourceUrl:TLREF,verificationUrl:sourceUsed===TLREF?null:TLREF_FALLBACK,asOf:last.date,sourceDate:last.date,grossAnnualRate:last.rate,stopaj,netAnnualRate:last.rate*(1-stopaj),historical,updatedAt:now,fetchedAt:now,workerCheckedAt:now,liveError:null,method:"Günlük net TLREF fırsat maliyeti; brüt TLREF üzerinden %17,5 stopaj düşülür ve günlük bileşiklenir.",todayAvailable:historical.some(x=>x.date===today),sourceUsed};
  await save(v);return v}
+function portfolioSummary(balance,quotes,positions,closingHistory){
+ const q=quotes?.quotes||{},accounts=balance?.accounts||{};
+ const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul"}).format(new Date());
+ const closes=(closingHistory?.entries||[]).filter(x=>x?.date&&x.date<=today).sort((a,b)=>a.date.localeCompare(b.date));
+ const latestClose=closes.at(-1)||null;
+ const money=x=>Math.round((Number(x)||0)*100)/100;
+ let stocks=0,funds=0,nominalCostTotal=0,realCostTotal=0,tlrefCumulativeCostAdded=0,tlrefDailyCostAdded=0,positionCount=0,dailyTlrefComplete=positions.length>0;
+ const fallbackPriceSymbols=[],missingPriceSymbols=[];
+ for(const p of positions){
+  const symbol=String(p.symbol||"");
+  const qty=Number(p.qty)||0,avg=Number(p.avgCost)||0,real=Number(p.realCost)||avg;
+  const live=Number(q[symbol]),closed=Number(latestClose?.prices?.[symbol]);
+  const price=Number.isFinite(live)&&live>0?live:(Number.isFinite(closed)&&closed>0?closed:null);
+  if(!(Number.isFinite(live)&&live>0)){
+   if(price!=null)fallbackPriceSymbols.push(symbol);
+   else missingPriceSymbols.push(symbol);
+  }
+  const market=price==null?0:price*qty;
+  if(p.type==="fund")funds+=market;else stocks+=market;
+  nominalCostTotal+=avg*qty;
+  realCostTotal+=real*qty;
+  tlrefCumulativeCostAdded+=Math.max(0,real-avg)*qty;
+  if(p.dailyTlrefCostUpdatedAt!==today)dailyTlrefComplete=false;
+  tlrefDailyCostAdded+=(Number(p.dailyTlrefCostAdded)||0)*qty;
+  positionCount+=qty;
+ }
+ const fxValue=id=>Object.entries((accounts[id]?.currencies)||{}).reduce((sum,[code,quantity])=>{
+  const amount=Number(quantity)||0,rate=Number((quotes?.fx||{})[code+"TRY"]);
+  if(amount>0&&!(Number.isFinite(rate)&&rate>0))missingPriceSymbols.push(code+"TRY");
+  return sum+(Number.isFinite(rate)&&rate>0?amount*rate:0);
+ },0);
+ const tryValue=Object.values(accounts).filter(x=>x.category==="try").reduce((sum,x)=>sum+(Number(x.value)||0),0);
+ const bnc=fxValue("bnc"),cashFx=fxValue("doviz"),bankFx=fxValue("bankaDoviz");
+ const goldGrams=Number(accounts.nkolayAltin?.grams)||0,goldPrice=Number(quotes?.goldGramTRY)||0;
+ if(goldGrams>0&&!(Number.isFinite(goldPrice)&&goldPrice>0))missingPriceSymbols.push("Gram Altın");
+ const gold=goldGrams>0&&goldPrice>0?goldGrams*goldPrice:0;
+ const receivable=Object.values(accounts).filter(x=>x.category==="receivable").reduce((sum,x)=>sum+(Number(x.value)||0),0);
+ const components={stocks:money(stocks),funds:money(funds),try:money(tryValue),bnc:money(bnc),cashFx:money(cashFx),bankFx:money(bankFx),gold:money(gold),receivable:money(receivable)};
+ const portfolioValue=money(components.stocks+components.funds);
+ const total=money(Object.values(components).reduce((sum,x)=>sum+x,0));
+ const nominal=money(nominalCostTotal),real=money(realCostTotal);
+ return {
+  ...components,portfolioValue,total,complete:missingPriceSymbols.length===0,
+  missingPriceSymbols:[...new Set(missingPriceSymbols)],fallbackPriceSymbols,
+  fallbackPriceDate:fallbackPriceSymbols.length?latestClose?.date||null:null,
+  nominalCostTotal:nominal,realCostTotal:real,
+  nominalPnl:money(portfolioValue-nominal),realPnl:money(portfolioValue-real),
+  tlrefCumulativeCostAdded:money(tlrefCumulativeCostAdded),
+  tlrefDailyCostAdded:dailyTlrefComplete?money(tlrefDailyCostAdded):null,
+  dailyTlrefComplete,positionCount
+ };
+}
 function out(v,s=200){return new Response(JSON.stringify(v),{status:s,headers:H})}
 export default{async fetch(req,env,ctx){if(req.method==="OPTIONS")return new Response(null,{status:204,headers:{...H,"access-control-allow-methods":"GET, OPTIONS","access-control-allow-headers":"Cache-Control, Pragma, Content-Type","access-control-max-age":"86400"}});const u=new URL(req.url);if(u.pathname==="/api/quotes"){
  const cached=await read(env,"quotes.json","/data/quotes.json");
@@ -146,4 +198,4 @@ export default{async fetch(req,env,ctx){if(req.method==="OPTIONS")return new Res
    catch(e){return out(cached||{source:"OYAK Yatırım",sourceUrl:"OYAK Yatırım",quotes:{},fx:{},quoteTimes:{},quoteFetchedAt:{},quoteStatusBySymbol:{},lastRefresh:null,lastAttempt:null,missing:STOCKS,errors:["OYAK verisi henüz alınmadı"],sourceStatus:{oyak:"unavailable",refreshMethod:"Cloudflare Worker · 2 dakika"}})}
  }
  return cached?out(cached):out({source:"OYAK Yatırım",sourceUrl:"OYAK Yatırım",quotes:{},fx:{},quoteTimes:{},quoteFetchedAt:{},quoteStatusBySymbol:{},lastRefresh:null,lastAttempt:null,missing:STOCKS,errors:["İlk OYAK verisi henüz alınmadı"],sourceStatus:{oyak:"unavailable",refreshMethod:"Cloudflare Worker · 2 dakika"}},200)
-}if(u.pathname==="/api/tlref"){try{return out(await tlref(env,ctx))}catch(e){const v=await read(env,"tlref.json","/data/tlref.json");return v?out({...v,sourceStatus:{refreshMethod:"R2 fallback",liveError:String(e?.message||e)}}):out({error:"tlref_not_ready",message:String(e?.message||e)},503)}}if(u.pathname==="/api/balance"){const v=await read(env,"balance.json","/data/balance.json");return v?out(v):out({error:"balance_not_ready"},503)}if(u.pathname==="/api/positions"){const v=await read(env,"positions.json","/data/positions.json");return v?out(v):out({error:"positions_not_ready"},503)}if(u.pathname==="/api/history"){const v=await read(env,"history.json","/data/history.json");return v?out(v):out({error:"history_not_ready"},503)}if(u.pathname==="/api/closing-history"){const v=await read(env,"history/stock-closing.json","/data/history/stock-closing.json");return v?out(v):out({version:1,retentionDays:30,entries:[]})}if(u.pathname==="/api/health")return out({ok:true,service:"bakiye",time:new Date().toISOString()});const mount="/bakiye";if(u.pathname===mount||u.pathname.startsWith(mount+"/")){const assetPath=u.pathname.slice(mount.length)||"/",assetUrl=new URL(req.url);assetUrl.pathname=assetPath;const assetReq=new Request(assetUrl,req),asset=await env.ASSETS.fetch(assetReq);if(assetPath==="/"||assetPath==="/index.html"){const headers=new Headers(asset.headers);headers.set("cache-control","no-store, no-cache, must-revalidate");headers.set("pragma","no-cache");headers.set("expires","0");return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers})}return asset}const asset=await env.ASSETS.fetch(req);if(u.pathname==="/"||u.pathname==="/index.html"){const headers=new Headers(asset.headers);headers.set("cache-control","no-store, no-cache, must-revalidate");headers.set("pragma","no-cache");headers.set("expires","0");return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers})}return asset},async scheduled(event,env,ctx){ctx.waitUntil((async()=>{try{const v=await liveQuotes(env);await put(env,"quotes.json",v);try{await tlref(env,ctx)}catch(e){console.error("TLREF cron:",e?.message||e)}console.log("OYAK cron refresh",JSON.stringify({attempt:v.lastAttempt,lastSuccess:v.lastRefresh,status:v.sourceStatus,missing:v.missing,errors:v.errors}))}catch(e){console.error("OYAK cron refresh failed:",e?.message||e)}})())}};
+}if(u.pathname==="/api/tlref"){try{return out(await tlref(env,ctx))}catch(e){const v=await read(env,"tlref.json","/data/tlref.json");return v?out({...v,sourceStatus:{refreshMethod:"R2 fallback",liveError:String(e?.message||e)}}):out({error:"tlref_not_ready",message:String(e?.message||e)},503)}}if(u.pathname==="/api/balance"){const v=await read(env,"balance.json","/data/balance.json");return v?out(v):out({error:"balance_not_ready"},503)}if(u.pathname==="/api/positions"){const v=await read(env,"positions.json","/data/positions.json");return v?out(v):out({error:"positions_not_ready"},503)}if(u.pathname==="/api/history"){const v=await read(env,"history.json","/data/history.json");return v?out(v):out({error:"history_not_ready"},503)}if(u.pathname==="/api/dashboard"){const [balance,quotes,positions,history,tlref,closingHistory]=await Promise.all([read(env,"balance.json","/data/balance.json"),read(env,"quotes.json","/data/quotes.json"),read(env,"positions.json","/data/positions.json"),read(env,"history.json","/data/history.json"),read(env,"tlref.json","/data/tlref.json"),read(env,"history/stock-closing.json","/data/history/stock-closing.json")]);if(!Array.isArray(positions)||!positions.length)return out({error:"dashboard_positions_not_ready"},503);const data={asOf:new Date().toISOString(),balance:balance||{},quotes:quotes||{quotes:{},fx:{}},positions,history:history||{snapshots:[]},tlref:tlref||{},closingHistory:closingHistory||{entries:[]}};data.summary=portfolioSummary(data.balance,data.quotes,data.positions,data.closingHistory);return out(data)}if(u.pathname==="/api/closing-history"){const v=await read(env,"history/stock-closing.json","/data/history/stock-closing.json");return v?out(v):out({version:1,retentionDays:30,entries:[]})}if(u.pathname==="/api/health")return out({ok:true,service:"bakiye",time:new Date().toISOString()});const mount="/bakiye";if(u.pathname===mount||u.pathname.startsWith(mount+"/")){const assetPath=u.pathname.slice(mount.length)||"/",assetUrl=new URL(req.url);assetUrl.pathname=assetPath;const assetReq=new Request(assetUrl,req),asset=await env.ASSETS.fetch(assetReq);if(assetPath==="/"||assetPath==="/index.html"){const headers=new Headers(asset.headers);headers.set("cache-control","no-store, no-cache, must-revalidate");headers.set("pragma","no-cache");headers.set("expires","0");return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers})}return asset}const asset=await env.ASSETS.fetch(req);if(u.pathname==="/"||u.pathname==="/index.html"){const headers=new Headers(asset.headers);headers.set("cache-control","no-store, no-cache, must-revalidate");headers.set("pragma","no-cache");headers.set("expires","0");return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers})}return asset},async scheduled(event,env,ctx){ctx.waitUntil((async()=>{try{const v=await liveQuotes(env);await put(env,"quotes.json",v);try{await tlref(env,ctx)}catch(e){console.error("TLREF cron:",e?.message||e)}console.log("OYAK cron refresh",JSON.stringify({attempt:v.lastAttempt,lastSuccess:v.lastRefresh,status:v.sourceStatus,missing:v.missing,errors:v.errors}))}catch(e){console.error("OYAK cron refresh failed:",e?.message||e)}})())}};
