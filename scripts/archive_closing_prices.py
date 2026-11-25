@@ -2,7 +2,7 @@ import json
 from datetime import datetime, timezone
 
 ARCHIVE="/tmp/stock-closing-history.json"
-SYMBOLS=["TAVHL","KARSN","THYAO","CGCAM","SISE","ZPLIB.F","ALTINS1"]
+SYMBOLS=["TAVHL","KARSN","THYAO","CGCAM","SISE","ZPLIB.F"]
 
 def main():
     with open("/tmp/quotes.json", encoding="utf-8") as f:
@@ -21,7 +21,7 @@ def main():
         "source":q.get("source","OYAK Yatırım"),
         "sourceUrl":q.get("sourceUrl",""),
         "stockSourceUrls":q.get("stockSourceUrls",{}),
-        "prices":{s:float(prices[s]) for s in SYMBOLS}
+        "prices":{**{s:float(prices[s]) for s in SYMBOLS},"ALTINS1":float(prices["ALTINS1"]) if isinstance(prices.get("ALTINS1"),(int,float)) and prices["ALTINS1"]>0 else None}
     }
 
     try:
