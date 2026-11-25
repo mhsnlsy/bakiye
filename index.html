@@ -354,6 +354,18 @@ function renderBenchmarkCards(){
  if(dailySub) dailySub.textContent="Bugünkü TLREF maliyet artışı";
 }
 
+function fxCalcTextForAccount(id,rates){
+ const account=(balanceData.accounts||{})[id]||{};
+ const currencies=account.currencies||{};
+ const parts=Object.entries(currencies).map(([code,quantity])=>{
+  const amount=Number(quantity)||0;
+  const rate=Number(rates[code+"TRY"])||0;
+  return amount+" "+code+" × "+rate.toLocaleString("tr-TR",{minimumFractionDigits:4,maximumFractionDigits:4});
+ });
+ const total=Object.entries(currencies).reduce((sum,[code,quantity])=>
+  sum+(Number(quantity)||0)*(Number(rates[code+"TRY"])||0),0);
+ return parts.length?parts.join(" + ")+" = "+fmt(total):"Döviz miktarı yok";
+}
 function calc(){
  const rates=quoteData.fx||{},q=quoteData.quotes||{};
  const entries=Array.isArray(closingHistoryData.entries)?closingHistoryData.entries:[];
@@ -489,11 +501,11 @@ function render(){
  if(stocksSub)stocksSub.textContent=x.rows.filter(r=>r.p.type!=="fund").length+" hisse pozisyonu";
  document.getElementById("tryValue").textContent=fmt(x.tryVal);
  const bncValueEl=document.getElementById("bncValue");if(bncValueEl)bncValueEl.textContent=fmt(x.bncVal);
- const bncCalcEl=document.getElementById("bncCalc");if(bncCalcEl)bncCalcEl.textContent=fxCalcText("bnc",fx);
+ const bncCalcEl=document.getElementById("bncCalc");if(bncCalcEl)bncCalcEl.textContent=fxCalcTextForAccount("bnc",fx);
  const bncSubEl=document.getElementById("bncSub");if(bncSubEl)bncSubEl.textContent=Object.keys(balanceData.accounts?.bnc?.currencies||{}).join(" · ")||"Döviz";
  document.getElementById("cashFxValue").textContent=fmt(x.cashFx);
  document.getElementById("bankFxValue").textContent=fmt(x.bankFx);
- const cashFxCalcEl=document.getElementById("cashFxCalc"); if(cashFxCalcEl) cashFxCalcEl.textContent=fxCalcText("doviz",fx); const bankFxCalcEl=document.getElementById("bankFxCalc"); if(bankFxCalcEl) bankFxCalcEl.textContent=fxCalcText("bankaDoviz",fx);
+ const cashFxCalcEl=document.getElementById("cashFxCalc"); if(cashFxCalcEl) cashFxCalcEl.textContent=fxCalcTextForAccount("doviz",fx); const bankFxCalcEl=document.getElementById("bankFxCalc"); if(bankFxCalcEl) bankFxCalcEl.textContent=fxCalcTextForAccount("bankaDoviz",fx);
  const goldGrams=Number(balanceData.accounts?.nkolayAltin?.grams)||0;
  const goldAvailable=Number(x.goldPrice)>0;
  const goldStatus=x.goldPriceStatus==="fresh"?"Güncel":(x.goldPriceStatus==="stale"?"Son başarılı fiyat · eski":"Fiyat alınamadı");
