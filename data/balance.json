@@ -1,10 +1,10 @@
 {
-  "asOf": "2026-11-23",
+  "asOf": "2026-11-25",
   "source": "Manuel girilen bakiye verileri",
   "accounts": {
     "nkolay": {
       "label": "N Kolay",
-      "value": 82000,
+      "value": 77800,
       "category": "try"
     },
     "enpara": {
