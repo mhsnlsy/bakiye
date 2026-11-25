@@ -203,7 +203,7 @@ body[data-app-ready="true"] #initialLoadScreen{display:none}
  <div class="sectionhead"><div><h2>Banka ve diğer varlıklar</h2><div class="note">TL bakiyeler ile döviz ve altın miktarları manuel girilir; TL karşılıkları canlı fiyatlarla hesaplanır. Midas tutarı yatırım portföyünden gelir.</div></div></div>
   <div class="tablewrap"><table><thead><tr><th>Hesap / varlık</th><th>Kategori</th><th>Bakiye</th><th>Toplamda</th></tr></thead><tbody id="accountsBody"><tr><td colspan="4" class="note">Bakiye verileri yükleniyor…</td></tr></tbody></table></div>
   <div class="sourceRow"><span class="state" id="sheetState">Manuel bakiye girişi yükleniyor…</span><span class="small">Döviz ve altın TL karşılıkları canlı fiyatlardan hesaplanır.</span></div>
- <div class="notice" id="midasNote">Midas hesabı, yukarıdaki hisse ve fon pozisyonlarının bulunduğu hesap olarak ele alınır. Ekstredeki Midas bakiyesi ayrıca toplam varlığa eklenmez; böylece aynı yatırım iki kez sayılmaz.</div>
+ <div class="notice" id="midasNote">Midas TL nakit bakiyesi ayrıca toplam varlığa dahil edilir. Hisse/fon piyasa değeri ayrı hesaplanır; aynı yatırım iki kez sayılmaz. TL bakiyeleri toplamı N Kolay + Enpara + Nakit + Midas TL olarak hesaplanır.</div>
 </section>
 
 <section class="section">
@@ -568,7 +568,8 @@ function render(){
   ["Midas portföyü","Hisse / Fon",fmt(x.portfolioValue),false],
   ["BNC","USD / Banka",fmt(x.bncVal),true,currencyLabel("bnc")],
   ["N Kolay Altın","Altın",goldAccountText,true,nfmt(Number(aa.nkolayAltin?.grams)||0)+" g"],
-  ["Nakit","TL / Banka",fmt(Number(aa.nakit?.value)||0),true]
+  ["Nakit","TL / Banka",fmt(Number(aa.nakit?.value)||0),true],
+  ["TL bakiyeleri toplamı","TL / Toplam",fmt(x.tryVal),true]
  ];
  document.getElementById("accountsBody").innerHTML=accountRows.map(r=>'<tr><td>'+r[0]+(r[4]?'<span class="subline">'+r[4]+'</span>':'')+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td class="'+(r[3]?"good":"")+'">'+(r[3]?"Dahil":"Hisseler/fonlarda sayıldı")+'</td></tr>').join("");
  document.getElementById("liveFxRates").textContent="USD "+nfmt(fx.USDTRY||0)+" · EUR "+nfmt(fx.EURTRY||0)+" · GBP "+nfmt(fx.GBPTRY||0);
