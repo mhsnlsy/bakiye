@@ -39,12 +39,12 @@
     "symbol": "CGCAM",
     "name": "Çağdaş Cam",
     "type": "stock",
-    "qty": 668,
-    "avgCost": 26.85,
-    "realCost": 31.2615,
-    "tlrefCostAdded": 4.4115,
+    "qty": 698,
+    "avgCost": 26.53323782234957,
+    "realCost": 30.755131805157596,
+    "tlrefCostAdded": 4.221893982808027,
     "realCostUpdatedAt": "2026-11-25",
-    "dailyTlrefCostAdded": 0.0254,
+    "dailyTlrefCostAdded": 0.0243,
     "dailyTlrefCostUpdatedAt": "2026-11-25"
   },
   {
