@@ -1,12 +1,16 @@
 {
   "version": 1,
-  "provider": "OYAK Yatırım",
+  "provider": "OYAK Yatırım + Midas",
   "stocks": {
     "TAVHL": "https://www.oyakyatirim.com.tr/hisse-detay/TAVHL",
     "KARSN": "https://www.oyakyatirim.com.tr/hisse-detay/KARSN",
     "THYAO": "https://www.oyakyatirim.com.tr/hisse-detay/THYAO",
     "CGCAM": "https://www.oyakyatirim.com.tr/hisse-detay/CGCAM",
     "SISE": "https://www.oyakyatirim.com.tr/hisse-detay/SISE",
-    "ZPLIB.F": "https://www.oyakyatirim.com.tr/hisse-detay/ZPLIB"
+    "ZPLIB.F": "https://www.oyakyatirim.com.tr/hisse-detay/ZPLIB",
+    "ALTINS1": "https://www.getmidas.com/canli-borsa"
+  },
+  "providers": {
+    "ALTINS1": "Midas"
   }
 }
