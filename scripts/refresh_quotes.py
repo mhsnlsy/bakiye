@@ -21,7 +21,7 @@ def fetch():
 def main():
     q = fetch()
     prices = q.get("quotes", {})
-    required = ["TAVHL", "KARSN", "THYAO", "CGCAM", "SISE", "ZPLIB.F"]
+    required = ["TAVHL", "KARSN", "THYAO", "CGCAM", "SISE", "ZPLIB.F", "ALTINS1"]
     missing = [s for s in required if not isinstance(prices.get(s), (int, float)) or prices[s] <= 0]
     if missing:
         raise SystemExit("Live quote API missing: " + ",".join(missing))
