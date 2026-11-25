@@ -47,6 +47,7 @@ jobs:
         run: |
           npx wrangler@latest r2 object get bakiye-data/quotes.json --file=/tmp/quotes.json --remote >/dev/null 2>&1 || npx wrangler@latest r2 object put bakiye-data/quotes.json --file=data/quotes.json --content-type=application/json --remote
           npx wrangler@latest r2 object get bakiye-data/tlref.json --file=/tmp/tlref.json --remote >/dev/null 2>&1 || npx wrangler@latest r2 object put bakiye-data/tlref.json --file=data/tlref.json --content-type=application/json --remote
+          npx wrangler@latest r2 object put bakiye-data/stock-sources.json --file=data/stock-sources.json --content-type=application/json --remote
 
       - name: Sync live quotes into static fallback assets
         env:
