@@ -443,7 +443,7 @@ function render(){
   bankFx:Number(s.bankFx)||0,gold:Number(s.gold)||0,receivable:Number(s.receivable)||0,
   total:Number(s.total)||0,realPnl:Number(s.realPnl)||0,nominalPnl:Number(s.nominalPnl)||0,
   tlrefAdded:Number(s.tlrefCumulativeCostAdded)||0,positionCount:Number(s.positionCount)||0,
-  missingQuoteSymbols:s.missingPriceSymbols||[],fallbackQuoteSymbols:s.fallbackPriceSymbols||[],purchasePriceFallbackSymbols:s.purchasePriceFallbackSymbols||[],
+  missingQuoteSymbols:s.missingPriceSymbols||[],fallbackQuoteSymbols:s.fallbackPriceSymbols||[],purchasePriceFallbackSymbols:s.purchasePriceFallbackSymbols||[],staleQuoteSymbols:s.stalePriceSymbols||[],
   fallbackQuoteDate:s.fallbackPriceDate||null,valuationComplete:s.complete!==false
  }:calculated;
  x.net=round2(x.total-(x.netObligations||0));
@@ -461,23 +461,25 @@ function render(){
  const checkStatusEl=document.getElementById("totalCheckStatus");
  if(checkStatusEl){
    const ok=Math.abs(checkSum-x.total)<0.01;
-   const missing=x.missingQuoteSymbols||[],fallback=x.fallbackQuoteSymbols||[],purchase=x.purchasePriceFallbackSymbols||[];
+   const missing=x.missingQuoteSymbols||[],fallback=x.fallbackQuoteSymbols||[],purchase=x.purchasePriceFallbackSymbols||[],stale=x.staleQuoteSymbols||[];
    checkStatusEl.textContent=missing.length?"⚠ Eksik fiyat · "+missing.join(", "):
      (purchase.length?"⚠ "+purchase.join(", ")+" alış maliyetiyle geçici değerleniyor":
+     (stale.length?"⚠ Eski fiyat · "+stale.join(", "):
      (fallback.length?"✓ Toplam tutarlı · son kapanış kullanıldı":
-     (ok?"✓ Toplam doğru":"⚠ Toplam ile kalemler uyuşmuyor")));
-   checkStatusEl.className=(!ok||missing.length||fallback.length||purchase.length)?"bad":"ok";
+     (ok?"✓ Toplam doğru":"⚠ Toplam ile kalemler uyuşmuyor"))));
+   checkStatusEl.className=(!ok||missing.length||fallback.length||purchase.length||stale.length)?"bad":"ok";
  }
  const valuationStatusEl=document.getElementById("valuationStatus");
  if(valuationStatusEl){
-   const missing=x.missingQuoteSymbols||[],fallback=x.fallbackQuoteSymbols||[],purchase=x.purchasePriceFallbackSymbols||[];
+   const missing=x.missingQuoteSymbols||[],fallback=x.fallbackQuoteSymbols||[],purchase=x.purchasePriceFallbackSymbols||[],stale=x.staleQuoteSymbols||[];
    valuationStatusEl.textContent=missing.length?
      "Eksik fiyat nedeniyle toplam kısmi: "+missing.join(", ")+
      (purchase.length?" Alış maliyetiyle geçici değerlenen: "+purchase.join(", ")+".":"."):
      (purchase.length?purchase.join(", ")+" için Midas fiyatı alınamadı; pozisyon alış maliyetiyle geçici değerleniyor.":
+     (stale.length?stale.join(", ")+" için canlı fiyat alınamadı; son başarılı "+stale.map(s=>quoteData.quoteStatusBySymbol?.[s]?.provider||"kaynak")+" fiyatı geçici kullanılıyor.":
      (fallback.length?"Canlı fiyatı alınamayan "+fallback.join(", ")+" için "+
      (x.fallbackQuoteDate||"son kayıt")+" tarihli kapanış kullanıldı.":
-     "Tüm pozisyonlar ve hesaplar aynı veri setiyle değerleniyor."));
+     "Tüm pozisyonlar ve hesaplar aynı veri setiyle değerleniyor.")));
  }
  document.getElementById("obligationHero").textContent=fmt(x.obligations);
  document.getElementById("paidObligationTotal").textContent=fmt(x.paidObligations);
