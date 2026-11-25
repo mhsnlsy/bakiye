@@ -551,7 +551,7 @@ function render(){
    const daily=window.pnlMode==="daily"; const pnl=daily?r.dp:r.np; const pnlPct=daily?r.dailyPnlPct:r.nominalPct;
    const priceText=r.price==null?"Veri alınmadı":fmt(r.price); const stale=r.price==null||r.quoteStale;
    const ts=quoteData?.quoteTimes?.[r.p.symbol]||"—";
-   return '<article class="mobilePortfolioCard"><div class="mobilePortfolioTop"><div><div class="mobilePortfolioTicker">'+safe(r.p.symbol)+'</div><div class="mobilePortfolioName">'+safe(r.p.name)+'</div></div><div><div class="mobilePortfolioPrice">'+priceText+'</div><div class="mobilePortfolioTime '+(stale?"bad":"good")+'">'+(r.usedPurchaseFallback?"ALIM MALİYETİ · "+r.p.purchaseDate:(r.usedFallback?"SON KAPANIŞ · "+(r.fallbackDate||"tarih yok"):(stale?"VERİ ALINAMADI · ESKİ FİYAT":((quoteData.quoteStatusBySymbol?.[r.p.symbol]?.provider)||"OYAK Yatırım")+" · Güncel")))+(stale&&!r.usedFallback&&r.quoteFetchedAt?" · Son başarılı alım: "+new Date(r.quoteFetchedAt).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"}):"")+'</div></div></div><div class="mobilePortfolioGrid"><div class="mobileMetric"><span>Adet</span><strong>'+nfmt(r.qty)+'</strong></div><div class="mobileMetric"><span>Ort. maliyet</span><strong>'+fmt(r.avg)+'</strong></div><div class="mobileMetric"><span>Piyasa değeri</span><strong>'+(r.market==null?"—":fmt(r.market))+'</strong></div><div class="mobileMetric"><span>'+(daily?"Günlük K/Z":"Nominal K/Z")+'</span><strong class="'+(pnl==null?"":(pnl>=0?"good":"bad"))+'">'+(pnl==null?"Güncel değil":fmt(pnl))+'</strong></div><div class="mobileMetric"><span>'+(daily?"Günlük %":"Nominal %")+'</span><strong>'+(pnlPct==null?"—":nfmt(pnlPct)+"%")+'</strong></div><div class="mobileMetric"><span>Reel K/Z</span><strong class="'+(r.rp==null?"":(r.rp>=0?"good":"bad"))+'">'+(r.rp==null?"—":fmt(r.rp))+'</strong></div></div>'+(stale?'<div class="mobilePortfolioStale">⚠ '+(r.usedFallback?(r.p.symbol==="ALTINS1"?'Midas fiyatı yok; ':'Canlı fiyat yok; ')+(r.fallbackDate||'son arşiv')+' tarihli kapanış kullanılıyor.' :(r.p.symbol==="ALTINS1"?'Midas verisi alınamadı; son başarılı fiyat gösteriliyor.':'OYAK verisi alınamadı; son başarılı fiyat gösteriliyor.'))+'</div>':"")+'</article>';
+   return '<article class="mobilePortfolioCard"><div class="mobilePortfolioTop"><div><div class="mobilePortfolioTicker">'+safe(r.p.symbol)+'</div><div class="mobilePortfolioName">'+safe(r.p.name)+'</div></div><div><div class="mobilePortfolioPrice">'+priceText+'</div><div class="mobilePortfolioTime '+(stale?"bad":"good")+'">'+(r.usedPurchaseFallback?"ALIM MALİYETİ · "+r.p.purchaseDate:(r.usedFallback?"SON KAPANIŞ · "+(r.fallbackDate||"tarih yok"):(stale?"VERİ ALINAMADI · ESKİ FİYAT":((quoteData.quoteStatusBySymbol?.[r.p.symbol]?.provider)||"OYAK Yatırım")+" · Güncel")))+(stale&&!r.usedFallback&&r.quoteFetchedAt?" · Son başarılı alım: "+new Date(r.quoteFetchedAt).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"}):"")+'</div></div></div><div class="mobilePortfolioGrid"><div class="mobileMetric"><span>Adet</span><strong>'+nfmt(r.qty)+'</strong></div><div class="mobileMetric"><span>Ort. maliyet</span><strong>'+fmt(r.avg)+'</strong></div><div class="mobileMetric"><span>Piyasa değeri</span><strong>'+(r.market==null?"—":fmt(r.market))+'</strong></div><div class="mobileMetric"><span>'+(daily?"Günlük K/Z":"Nominal K/Z")+'</span><strong class="'+(pnl==null?"":(pnl>=0?"good":"bad"))+'">'+(pnl==null?"Güncel değil":fmt(pnl))+'</strong></div><div class="mobileMetric"><span>'+(daily?"Günlük %":"Nominal %")+'</span><strong>'+(pnlPct==null?"—":nfmt(pnlPct)+"%")+'</strong></div><div class="mobileMetric"><span>Reel K/Z</span><strong class="'+(r.rp==null?"":(r.rp>=0?"good":"bad"))+'">'+(r.rp==null?"—":fmt(r.rp))+'</strong></div></div>'+(stale?'<div class="mobilePortfolioStale">⚠ '+(r.usedPurchaseFallback?'Midas fiyatı alınamadı; alış maliyetiyle geçici değerleme.':(r.usedFallback?(r.p.symbol==="ALTINS1"?'Midas fiyatı yok; ':'Canlı fiyat yok; ')+(r.fallbackDate||'son arşiv')+' tarihli kapanış kullanılıyor.' :(r.p.symbol==="ALTINS1"?'Midas verisi alınamadı; son başarılı fiyat gösteriliyor.':'OYAK verisi alınamadı; son başarılı fiyat gösteriliyor.')))+'</div>':"")+'</article>';
  }).join("");
  mobileCards.style.display="";
  const aa=balanceData.accounts||{};
@@ -606,15 +606,21 @@ function render(){
      : " · Alınma zamanı: —";
  }
  if(quoteFreshnessStatusEl){
-   quoteFreshnessStatusEl.textContent=quoteFresh
-     ? x.rows.length+"/"+x.rows.length+" pozisyon güncel · Son çekim: "+(quoteData.lastRefresh?quoteDate+" "+lastSuccessClock+" TSİ":"—")
-     : "Veri alınamadı · "+staleCount+" pozisyonun son başarılı fiyatı gösteriliyor";
+   const purchaseFallbacks=x.purchasePriceFallbackSymbols||[];
+   quoteFreshnessStatusEl.textContent=purchaseFallbacks.length
+     ? purchaseFallbacks.join(", ")+" Midas canlı fiyatı alınamadı; alış maliyetiyle geçici değerleniyor."
+     : (quoteFresh
+       ? x.rows.length+"/"+x.rows.length+" pozisyon güncel · Son çekim: "+(quoteData.lastRefresh?quoteDate+" "+lastSuccessClock+" TSİ":"—")
+       : "Veri alınamadı · "+staleCount+" pozisyonun son başarılı fiyatı gösteriliyor");
  }
- document.getElementById("quoteState").textContent=quoteFresh?"Fiyat kaynakları · "+x.rows.length+"/"+x.rows.length+" pozisyon güncel":"Fiyat alınamadı · "+staleCount+" pozisyonun son fiyatı eski";
+ const purchaseFallbacks=x.purchasePriceFallbackSymbols||[];
+ document.getElementById("quoteState").textContent=purchaseFallbacks.length
+   ? purchaseFallbacks.join(", ")+" için alış maliyeti geçici referans"
+   : (quoteFresh?"Fiyat kaynakları · "+x.rows.length+"/"+x.rows.length+" pozisyon güncel":"Fiyat alınamadı · "+staleCount+" pozisyonun son fiyatı eski");
  document.getElementById("quoteState").className="state "+(quoteFresh?"good":"bad");
  document.getElementById("quoteSourceLabel").textContent="Canlı fiyatlar · "+(quoteFresh?(quoteData.lastRefresh?"Son çekim "+lastSuccessClock+" TSİ":x.rows.length+"/"+x.rows.length+" güncel"):"Eski fiyat işaretli");
  if(quoteFreshnessEl) quoteFreshnessEl.classList.toggle("stale",!quoteFresh);
- document.getElementById("syncState").textContent=quoteFresh?"Canlı fiyatlar güncel":"Bazı fiyatlar eski";
+ document.getElementById("syncState").textContent=purchaseFallbacks.length?"Midas fiyatı bekleniyor":(quoteFresh?"Canlı fiyatlar güncel":"Bazı fiyatlar eski");
 }
 
 let historySeries="total";
