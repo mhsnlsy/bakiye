@@ -165,7 +165,7 @@ body[data-app-ready="true"] #initialLoadScreen{display:none}
 </section>
 
 <div class="grid" id="assetCards">
- <article class="card"><div class="cardhead"><span class="cardlabel">Hisseler</span><span class="cardicon">↗</span></div><div class="cardvalue" id="stocksValue">₺68.080,69</div><div class="cardfoot" id="stocksSub">6 hisse pozisyonu</div></article>
+ <article class="card"><div class="cardhead"><span class="cardlabel">Borsa yatırımları</span><span class="cardicon">↗</span></div><div class="cardvalue" id="stocksValue">₺68.080,69</div><div class="cardfoot" id="stocksSub">6 borsa pozisyonu</div></article>
  <article class="card" id="fundsCard" style="display:none"><div class="cardhead"><span class="cardlabel">Yatırım fonları</span><span class="cardicon">◈</span></div><div class="cardvalue" id="fundsValue">₺0,00</div><div class="cardfoot">Midas portföyündeki fon pozisyonları</div></article>
  <article class="card"><div class="cardhead"><span class="cardlabel">Banka & TL bakiyeleri</span><span class="cardicon">₺</span></div><div class="cardvalue" id="tryValue">₺138.000,00</div><div class="cardfoot">N Kolay · Enpara · Nakit</div></article>
  <article class="card"><div class="cardhead"><span class="cardlabel">BNC · Banka döviz</span><span class="cardicon">＄</span></div><div class="cardvalue" id="bncValue">—</div><div class="cardfoot" id="bncSub">USD</div><div class="fxCalc" id="bncCalc">Canlı kurla hesaplanıyor</div></article>
@@ -177,9 +177,9 @@ body[data-app-ready="true"] #initialLoadScreen{display:none}
 <section class="section">
  <div class="sectionhead"><div><h2>Yatırım portföyü</h2><div class="note">Hisseler ve fonlar, Midas bakiyesinin alt kırılımı olarak gösterilir; toplamda ikinci kez eklenmez. Günlük K/Z, önceki işlem gününün <strong>18:40 kapanış fiyatını</strong> referans alır.</div></div><div class="controls">
   <button id="nominalModeBtn" class="btn" style="font-size:11px;padding:6px 10px">Günlük</button>
-  <span class="sourceLink" id="quoteSourceLabel">OYAK Yatırım Son fiyat</span>
+  <span class="sourceLink" id="quoteSourceLabel">Canlı fiyatlar</span>
 </div></div>
- <div class="quoteFreshness" id="quoteFreshness"><div><strong>OYAK Yatırım son fiyat verisi</strong><span class="quoteAge" id="quoteFreshnessAge"> · Alınma zamanı: —</span></div><div id="quoteFreshnessStatus">Veri zamanı bekleniyor</div></div>
+ <div class="quoteFreshness" id="quoteFreshness"><div><strong>Canlı piyasa fiyatları</strong><span class="quoteAge" id="quoteFreshnessAge"> · Alınma zamanı: —</span></div><div id="quoteFreshnessStatus">Veri zamanı bekleniyor</div></div>
  <div class="mobilePortfolioHeader"><span>Varlık</span><span>Adet</span><span>Son fiyat</span></div>
  <div class="tablewrap portfolioDesktopTable"><table><thead><tr><th>Varlık</th><th>Adet</th><th>Ort. maliyet</th><th>Reel maliyet</th><th>Son fiyat</th><th>Piyasa değeri</th><th id="pnlHeader">Nominal K/Z</th><th id="pnlPctHeader">Nominal %</th><th>Reel K/Z</th><th>Reel %</th></tr></thead><tbody id="positionsBody"><tr><td><span class="ticker">TAVHL</span><span class="subline">TAV Havalimanları · Hisse</span></td><td>14</td><td>₺246,52</td><td>₺322,62</td><td>₺304,00</td><td>₺4.256,00</td><td class="good">₺804,72</td><td class="good">23,30%</td><td class="bad">-₺260,68</td><td class="bad">-6,99%</td></tr><tr><td><span class="ticker">KARSN</span><span class="subline">Karsan Otomotiv · Hisse</span></td><td>888</td><td>₺8,74</td><td>₺9,22</td><td>₺7,92</td><td>₺7.032,96</td><td class="bad">-₺728,16</td><td class="bad">-9,38%</td><td class="bad">-₺1.154,40</td><td class="bad">-12,57%</td></tr><tr><td><span class="ticker">THYAO</span><span class="subline">Türk Hava Yolları · Hisse</span></td><td>65</td><td>₺285,04</td><td>₺344,39</td><td>₺323,50</td><td>₺21.027,50</td><td class="good">₺2.499,90</td><td class="good">13,49%</td><td class="bad">-₺1.357,85</td><td class="bad">-6,08%</td></tr><tr><td><span class="ticker">CGCAM</span><span class="subline">Çağdaş Cam · Hisse</span></td><td>668</td><td>₺26,85</td><td>₺31,01</td><td>₺20,02</td><td>₺13.373,36</td><td class="bad">-₺4.562,44</td><td class="bad">-25,44%</td><td class="bad">-₺7.341,32</td><td class="bad">-23,85%</td></tr><tr><td><span class="ticker">SISE</span><span class="subline">Şişecam · Hisse</span></td><td>168</td><td>₺39,94</td><td>₺42,97</td><td>₺34,84</td><td>₺5.853,12</td><td class="bad">-₺856,80</td><td class="bad">-12,77%</td><td class="bad">-₺1.365,84</td><td class="bad">-23,34%</td></tr><tr><td><span class="ticker">ZPLIB.F</span><span class="subline">ZP Lip · Hisse</span></td><td>83</td><td>₺177,92</td><td>₺201,90</td><td>₺199,25</td><td>₺16.537,75</td><td class="good">₺1.770,39</td><td class="good">11,98%</td><td class="bad">-₺220,05</td><td class="bad">-1,31%</td></tr></tbody><tfoot><tr><td colspan="5">Portföy toplamı</td><td id="portfolioTotal">₺68.080,69</td><td id="portfolioPnL">-₺1.072,39</td><td id="portfolioPnLPct">-1,55%</td><td id="portfolioRealPnL">-₺11.700,04</td><td id="portfolioRealPnLPct">-14,67%</td></tr></tfoot></table></div>
  <div class="mobilePortfolioCards" id="mobilePortfolioCards" style="display:none"></div>
@@ -189,14 +189,14 @@ body[data-app-ready="true"] #initialLoadScreen{display:none}
   <span class="good" id="mobilePortfolioPnL">-₺1.072,39</span>
   <span class="bad" id="mobilePortfolioRealPnL">-₺11.700,04</span>
  </div>
- <div class="sourceRow"><span class="state" id="quoteState">OYAK Yatırım · canlı hisse fiyatı</span><span class="small">Reel K/Z: TLREF referansı, %17,5 stopaj sonrası · Fiyatlar güncellendikçe yeniden hesaplanır.</span></div>
+ <div class="sourceRow"><span class="state" id="quoteState">OYAK Yatırım + Midas · canlı borsa fiyatları</span><span class="small">Reel K/Z: TLREF referansı, %17,5 stopaj sonrası · Fiyatlar güncellendikçe yeniden hesaplanır.</span></div>
  <div class="benchmarkGrid">
   <div class="metricCard"><span>Canlı döviz kurları</span><strong id="liveFxRates" style="font-size:13px;letter-spacing:0">USD — · EUR — · GBP —</strong><small id="liveFxSub">Döviz.com · güncelleme —</small></div>
   <div class="metricCard"><span>TLREF · son açıklanan</span><strong id="liveTlrefRate">—</strong><small id="liveTlrefSub">Borsa İstanbul · kontrol ediliyor…</small></div>
   <div class="metricCard"><span>Birikmiş TLREF reel maliyeti</span><strong id="tlrefAdded">₺0,00</strong><small id="tlrefAddedSub">Bugünkü portföy maliyeti farkı</small></div>
   <div class="metricCard"><span>Son TLREF güncellemesindeki maliyet artışı</span><strong id="dailyRealCostChange">₺0,00</strong><small id="dailyRealCostSub">İlk gün: referans oluşturuldu</small></div>
 </div>
- <div class="notice" id="priceNotice">Hisse fiyatları yalnızca OYAK Yatırım hisse sayfalarından alınır. OYAK verisi gecikmeli olabilir; son başarılı çekim zamanı fiyatın yanında gösterilir.</div>
+ <div class="notice" id="priceNotice">Hisse fiyatları OYAK Yatırım ve Midas kaynaklarından alınır. ALTINS1 fiyatı Midas canlı borsa tablosundan izlenir; kaynak ve eski fiyat durumu her pozisyonun yanında gösterilir.</div>
 </section>
 
 <section class="section">
@@ -498,7 +498,7 @@ function render(){
  const fundsValueEl=document.getElementById("fundsValue");
  if(fundsValueEl)fundsValueEl.textContent=fmt(x.funds);
  const stocksSub=document.getElementById("stocksSub");
- if(stocksSub)stocksSub.textContent=x.rows.filter(r=>r.p.type!=="fund").length+" hisse pozisyonu";
+ if(stocksSub)stocksSub.textContent=x.rows.filter(r=>r.p.type!=="fund").length+" borsa pozisyonu";
  document.getElementById("tryValue").textContent=fmt(x.tryVal);
  const bncValueEl=document.getElementById("bncValue");if(bncValueEl)bncValueEl.textContent=fmt(x.bncVal);
  const bncCalcEl=document.getElementById("bncCalc");if(bncCalcEl)bncCalcEl.textContent=fxCalcTextForAccount("bnc",fx);
@@ -538,14 +538,14 @@ function render(){
  const daily=window.pnlMode==="daily";
  const pnl=daily?r.dp:r.np;
  const pnlPct=daily?(r.dailyPnlPct==null?null:r.dailyPnlPct):r.nominalPct;
- return '<tr><td><span class="ticker">'+safe(r.p.symbol)+'</span><span class="subline">'+safe(r.p.name)+' · '+(r.p.type==="fund"?"Fon":"Hisse")+'</span></td><td>'+nfmt(r.qty)+'</td><td>'+fmt(r.avg)+'</td><td>'+fmt(r.real)+'</td><td>'+(r.price==null?"Veri alınmadı":fmt(r.price))+'<span class="subline '+(r.quoteStale?'bad':'good')+'">'+(r.usedFallback?'SON KAPANIŞ · '+(r.fallbackDate||'tarih yok'):(r.quoteStale?'VERİ ALINAMADI · ESKİ FİYAT'+(r.quoteFetchedAt?' · Son başarılı OYAK alımı: '+new Date(r.quoteFetchedAt).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"}):''):'OYAK · Güncel'))+'</span></td><td>'+(r.market==null?"—":fmt(r.market))+'</td><td class="'+(pnl==null?"":(pnl>=0?"good":"bad"))+'">'+(pnl==null?"Güncel değil":fmt(pnl))+'</td><td class="'+((pnlPct??0)>=0?"good":"bad")+'">'+(pnlPct==null?"—":nfmt(pnlPct)+"%")+'</td><td class="'+(r.rp==null?"":(r.rp>=0?"good":"bad"))+'">'+(r.rp==null?"—":fmt(r.rp))+'</td><td class="'+(r.realPct>=0?"good":"bad")+'">'+nfmt(r.realPct)+'%</td></tr>';
+ return '<tr><td><span class="ticker">'+safe(r.p.symbol)+'</span><span class="subline">'+safe(r.p.name)+' · '+(r.p.type==="fund"?"Fon":(r.p.type==="gold_certificate"?"Altın sertifikası":"Hisse"))+'</span></td><td>'+nfmt(r.qty)+'</td><td>'+fmt(r.avg)+'</td><td>'+fmt(r.real)+'</td><td>'+(r.price==null?"Veri alınmadı":fmt(r.price))+'<span class="subline '+(r.quoteStale?'bad':'good')+'">'+(r.usedFallback?'SON KAPANIŞ · '+(r.fallbackDate||'tarih yok'):(r.quoteStale?'VERİ ALINAMADI · ESKİ FİYAT'+(r.quoteFetchedAt?' · Son başarılı fiyat ('+(quoteData.quoteStatusBySymbol?.[r.p.symbol]?.provider||'OYAK Yatırım')+'): '+new Date(r.quoteFetchedAt).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"}):''):((quoteData.quoteStatusBySymbol?.[r.p.symbol]?.provider)||"OYAK Yatırım")+' · Güncel'))+'</span></td><td>'+(r.market==null?"—":fmt(r.market))+'</td><td class="'+(pnl==null?"":(pnl>=0?"good":"bad"))+'">'+(pnl==null?"Güncel değil":fmt(pnl))+'</td><td class="'+((pnlPct??0)>=0?"good":"bad")+'">'+(pnlPct==null?"—":nfmt(pnlPct)+"%")+'</td><td class="'+(r.rp==null?"":(r.rp>=0?"good":"bad"))+'">'+(r.rp==null?"—":fmt(r.rp))+'</td><td class="'+(r.realPct>=0?"good":"bad")+'">'+nfmt(r.realPct)+'%</td></tr>';
 }).join("");
  const mobileCards=document.getElementById("mobilePortfolioCards");
  mobileCards.innerHTML=x.rows.map(r=>{
    const daily=window.pnlMode==="daily"; const pnl=daily?r.dp:r.np; const pnlPct=daily?r.dailyPnlPct:r.nominalPct;
    const priceText=r.price==null?"Veri alınmadı":fmt(r.price); const stale=r.price==null||r.quoteStale;
    const ts=quoteData?.quoteTimes?.[r.p.symbol]||"—";
-   return '<article class="mobilePortfolioCard"><div class="mobilePortfolioTop"><div><div class="mobilePortfolioTicker">'+safe(r.p.symbol)+'</div><div class="mobilePortfolioName">'+safe(r.p.name)+'</div></div><div><div class="mobilePortfolioPrice">'+priceText+'</div><div class="mobilePortfolioTime '+(stale?"bad":"good")+'">'+(r.usedFallback?"SON KAPANIŞ · "+(r.fallbackDate||"tarih yok"):(stale?"VERİ ALINAMADI · ESKİ FİYAT":"OYAK · Güncel"))+(stale&&!r.usedFallback&&r.quoteFetchedAt?" · Son başarılı alım: "+new Date(r.quoteFetchedAt).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"}):"")+'</div></div></div><div class="mobilePortfolioGrid"><div class="mobileMetric"><span>Adet</span><strong>'+nfmt(r.qty)+'</strong></div><div class="mobileMetric"><span>Ort. maliyet</span><strong>'+fmt(r.avg)+'</strong></div><div class="mobileMetric"><span>Piyasa değeri</span><strong>'+(r.market==null?"—":fmt(r.market))+'</strong></div><div class="mobileMetric"><span>'+(daily?"Günlük K/Z":"Nominal K/Z")+'</span><strong class="'+(pnl==null?"":(pnl>=0?"good":"bad"))+'">'+(pnl==null?"Güncel değil":fmt(pnl))+'</strong></div><div class="mobileMetric"><span>'+(daily?"Günlük %":"Nominal %")+'</span><strong>'+(pnlPct==null?"—":nfmt(pnlPct)+"%")+'</strong></div><div class="mobileMetric"><span>Reel K/Z</span><strong class="'+(r.rp==null?"":(r.rp>=0?"good":"bad"))+'">'+(r.rp==null?"—":fmt(r.rp))+'</strong></div></div>'+(stale?'<div class="mobilePortfolioStale">⚠ '+(r.usedFallback?'OYAK fiyatı yok; '+(r.fallbackDate||'son arşiv')+' tarihli kapanış kullanılıyor.':'OYAK verisi alınamadı; son başarılı fiyat gösteriliyor.')+'</div>':"")+'</article>';
+   return '<article class="mobilePortfolioCard"><div class="mobilePortfolioTop"><div><div class="mobilePortfolioTicker">'+safe(r.p.symbol)+'</div><div class="mobilePortfolioName">'+safe(r.p.name)+'</div></div><div><div class="mobilePortfolioPrice">'+priceText+'</div><div class="mobilePortfolioTime '+(stale?"bad":"good")+'">'+(r.usedFallback?"SON KAPANIŞ · "+(r.fallbackDate||"tarih yok"):(stale?"VERİ ALINAMADI · ESKİ FİYAT":((quoteData.quoteStatusBySymbol?.[r.p.symbol]?.provider)||"OYAK Yatırım")+" · Güncel"))+(stale&&!r.usedFallback&&r.quoteFetchedAt?" · Son başarılı alım: "+new Date(r.quoteFetchedAt).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"}):"")+'</div></div></div><div class="mobilePortfolioGrid"><div class="mobileMetric"><span>Adet</span><strong>'+nfmt(r.qty)+'</strong></div><div class="mobileMetric"><span>Ort. maliyet</span><strong>'+fmt(r.avg)+'</strong></div><div class="mobileMetric"><span>Piyasa değeri</span><strong>'+(r.market==null?"—":fmt(r.market))+'</strong></div><div class="mobileMetric"><span>'+(daily?"Günlük K/Z":"Nominal K/Z")+'</span><strong class="'+(pnl==null?"":(pnl>=0?"good":"bad"))+'">'+(pnl==null?"Güncel değil":fmt(pnl))+'</strong></div><div class="mobileMetric"><span>'+(daily?"Günlük %":"Nominal %")+'</span><strong>'+(pnlPct==null?"—":nfmt(pnlPct)+"%")+'</strong></div><div class="mobileMetric"><span>Reel K/Z</span><strong class="'+(r.rp==null?"":(r.rp>=0?"good":"bad"))+'">'+(r.rp==null?"—":fmt(r.rp))+'</strong></div></div>'+(stale?'<div class="mobilePortfolioStale">⚠ '+(r.usedFallback?(r.p.symbol==="ALTINS1"?'Midas fiyatı yok; ':'Canlı fiyat yok; ')+(r.fallbackDate||'son arşiv')+' tarihli kapanış kullanılıyor.' :(r.p.symbol==="ALTINS1"?'Midas verisi alınamadı; son başarılı fiyat gösteriliyor.':'OYAK verisi alınamadı; son başarılı fiyat gösteriliyor.'))+'</div>':"")+'</article>';
  }).join("");
  mobileCards.style.display="";
  const aa=balanceData.accounts||{};
@@ -591,24 +591,24 @@ function render(){
  const quoteFreshnessEl=document.getElementById("quoteFreshness");
  const quoteFreshnessAgeEl=document.getElementById("quoteFreshnessAge");
  const quoteFreshnessStatusEl=document.getElementById("quoteFreshnessStatus");
- const quoteFresh=staleCount===0&&x.rows.length===6;
+ const quoteFresh=staleCount===0&&x.rows.length>0;
  // Never leave the freshness banner on the hard-coded "Veri zamanı bekleniyor"
  // text when live OYAK data has already arrived.
  if(quoteFreshnessAgeEl){
    quoteFreshnessAgeEl.textContent=quoteData.lastRefresh
-     ? " · Son başarılı çekim: "+lastSuccessTime+" TSİ · OYAK fiyat saati: "+((quoteData.quoteTimes&&Object.values(quoteData.quoteTimes)[0])||"—")+" TSİ"
+     ? " · Son başarılı fiyat çekimi: "+lastSuccessTime+" TSİ"
      : " · Alınma zamanı: —";
  }
  if(quoteFreshnessStatusEl){
    quoteFreshnessStatusEl.textContent=quoteFresh
-     ? "6/6 güncel · Son çekim: "+(quoteData.lastRefresh?quoteDate+" "+lastSuccessClock+" TSİ":"—")
-     : "Veri alınamadı · "+staleCount+" hissenin son başarılı OYAK fiyatı gösteriliyor";
+     ? x.rows.length+"/"+x.rows.length+" pozisyon güncel · Son çekim: "+(quoteData.lastRefresh?quoteDate+" "+lastSuccessClock+" TSİ":"—")
+     : "Veri alınamadı · "+staleCount+" pozisyonun son başarılı fiyatı gösteriliyor";
  }
- document.getElementById("quoteState").textContent=quoteFresh?"OYAK Yatırım · 6/6 hisse güncel":"OYAK Yatırım · VERİ ALINAMADI · "+staleCount+" hissenin son fiyatı eski";
+ document.getElementById("quoteState").textContent=quoteFresh?"Fiyat kaynakları · "+x.rows.length+"/"+x.rows.length+" pozisyon güncel":"Fiyat alınamadı · "+staleCount+" pozisyonun son fiyatı eski";
  document.getElementById("quoteState").className="state "+(quoteFresh?"good":"bad");
- document.getElementById("quoteSourceLabel").textContent="OYAK Yatırım · "+(quoteFresh?(quoteData.lastRefresh?"Son çekim "+lastSuccessClock+" TSİ":"6/6 güncel"):"Eski fiyat işaretli");
+ document.getElementById("quoteSourceLabel").textContent="Canlı fiyatlar · "+(quoteFresh?(quoteData.lastRefresh?"Son çekim "+lastSuccessClock+" TSİ":x.rows.length+"/"+x.rows.length+" güncel"):"Eski fiyat işaretli");
  if(quoteFreshnessEl) quoteFreshnessEl.classList.toggle("stale",!quoteFresh);
- document.getElementById("syncState").textContent=quoteFresh?"OYAK verisi güncel":"Bazı fiyatlar eski";
+ document.getElementById("syncState").textContent=quoteFresh?"Canlı fiyatlar güncel":"Bazı fiyatlar eski";
 }
 
 let historySeries="total";
