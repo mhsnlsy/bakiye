@@ -2,7 +2,7 @@ import json
 from datetime import datetime, timezone
 
 ARCHIVE="/tmp/stock-closing-history.json"
-SYMBOLS=["TAVHL","KARSN","THYAO","CGCAM","SISE","ZPLIB.F"]
+SYMBOLS=["TAVHL","KARSN","THYAO","CGCAM","SISE","ZPLIB.F","ALTINS1"]
 
 def main():
     with open("/tmp/quotes.json", encoding="utf-8") as f:
