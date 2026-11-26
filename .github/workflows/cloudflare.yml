@@ -122,30 +122,30 @@ jobs:
           npx wrangler@latest r2 object put bakiye-data/positions.json --file=data/positions.json --content-type=application/json --remote
           npx wrangler@latest r2 object put bakiye-data/stock-sources.json --file=data/stock-sources.json --content-type=application/json --remote
 
-      - name: Verify ALTINS1 primary and backup market-price quote
+      - name: Verify ALTINS1 Mynet Finans quote
         run: |
           node --input-type=module <<'NODE'
-          const url = "https://bakiye.muhsin-ulusoy.workers.dev/api/quotes?force=1&midas-verify=" + Date.now();
+          const url = "https://bakiye.muhsin-ulusoy.workers.dev/api/quotes?force=1&verify=" + Date.now();
           const response = await fetch(url, { cache: "no-store" });
           if (!response.ok) throw new Error("Quote API HTTP " + response.status);
           const data = await response.json();
           const altins1 = Number(data.quotes?.ALTINS1);
-          const status = data.quoteStatusBySymbol?.ALTINS1?.status;
-          const provider = data.quoteStatusBySymbol?.ALTINS1?.provider;
-          const sourceUrl = data.quoteStatusBySymbol?.ALTINS1?.sourceUrl;
-          const allowedProviders = ["Midas","Midas Reader","Midas Piyasa Listesi","Mynet Finans","Paratic","Döviz.com"];
+          const st = data.quoteStatusBySymbol?.ALTINS1 || {};
           const details = {
-            configuredPrimaryUrl: data.stockSourceUrls?.ALTINS1,
-            selectedSourceUrl: sourceUrl,
+            configuredUrl: data.stockSourceUrls?.ALTINS1,
+            sourceUrl: st.sourceUrl,
             price: altins1,
-            status,
-            provider,
-            error: data.quoteStatusBySymbol?.ALTINS1?.error,
-            relatedErrors: (data.errors || []).filter(x => /ALTINS1|Midas/i.test(x))
+            status: st.status,
+            provider: st.provider,
+            quoteAt: st.quoteAt,
+            error: st.error,
+            relatedErrors: (data.errors || []).filter(x => /ALTINS1/i.test(x))
           };
-          console.log("ALTINS1 validated primary/fallback quote check (1–1,000 TL):", JSON.stringify(details));
-          if (!Number.isFinite(altins1) || altins1 < 1 || altins1 > 1000 || status !== "fresh" || !allowedProviders.includes(provider) || !sourceUrl) {
-            throw new Error("ALTINS1 market quote unavailable from all approved providers; purchase-cost fallback must not be archived.");
+          console.log("ALTINS1 Mynet quote check (1–1,000 TL):", JSON.stringify(details));
+          // "stale" is accepted: it is still a real Mynet price whose last-trade time is old during the session
+          // (reported above); what must never happen is a missing price or the purchase-cost fallback.
+          if (!Number.isFinite(altins1) || altins1 < 1 || altins1 > 1000 || !["fresh", "stale"].includes(st.status) || st.provider !== "Mynet Finans" || !st.sourceUrl) {
+            throw new Error("ALTINS1 Mynet Finans quote unavailable; purchase-cost fallback must not be archived.");
           }
           NODE
 

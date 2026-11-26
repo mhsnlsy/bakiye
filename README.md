@@ -6,7 +6,7 @@ Toplam varlık, hisse portföyü, banka bakiyeleri, döviz, altın ve aylık yü
 https://bakiye.muhsin-ulusoy.workers.dev/
 
 ## Mimari
-- `worker/index.js`: Cloudflare Worker. `/api/quotes` (fiyatlar), `/api/dashboard` (birleşik değerleme), `/api/tlref`, `/api/balance`, `/api/positions`, `/api/history`, `/api/closing-history`. Hisseler OYAK Yatırım'dan, ALTINS1 Midas'tan, kur ve gram altın Döviz.com'dan alınır. Hafta içi 09:00–20:00 TSİ arası her 2 dakikada cron ile yenilenir, her gün 18:40 TSİ'de günlük kayıt alınır; ALTINS1 taze değilse `/api/quotes` ve `/api/dashboard` çağrıları fiyatı kendisi yeniler.
+- `worker/index.js`: Cloudflare Worker. `/api/quotes` (fiyatlar), `/api/dashboard` (birleşik değerleme), `/api/tlref`, `/api/balance`, `/api/positions`, `/api/history`, `/api/closing-history`. Hisseler OYAK Yatırım'dan, ALTINS1 yalnızca Mynet Finans'tan, kur ve gram altın Döviz.com'dan alınır. Hafta içi 09:00–20:00 TSİ arası her 2 dakikada cron ile yenilenir, her gün 18:40 TSİ'de günlük kayıt alınır; ALTINS1 taze değilse `/api/quotes` ve `/api/dashboard` çağrıları fiyatı kendisi yeniler.
 - R2 (`bakiye-data`): canlı depo. Fiyat önbelleği, günlük snapshot geçmişi (`history.json`) ve 30 günlük kapanış arşivi (`history/stock-closing.json`) burada yaşar. Repodaki kopyalar yalnızca tohumdur: deploy onları R2'ye yalnızca orada yoksa yazar.
 - `index.html`: Worker'dan `/api/dashboard` ile birleşik değerlemeyi alır; ulaşamazsa aynı hesabı tarayıcıda yapar. İki hesap uygulaması (Worker `portfolioSummary`, sayfa `calc`) aynı sonucu vermelidir.
 
@@ -14,7 +14,7 @@ https://bakiye.muhsin-ulusoy.workers.dev/
 - `data/balance.json`: Elle girilen hesap bakiyeleri ve aylık ödemeler.
 - `data/positions.json`: Pozisyonlar (adet, ortalama maliyet, reel maliyet, isteğe bağlı `lots`).
 - `data/tlref.json`: Borsa İstanbul TLREF oranları (günlük workflow günceller).
-- `data/stock-sources.json`: Her sembolün fiyat kaynağı (hisseler OYAK, ALTINS1 Midas).
+- `data/stock-sources.json`: Her sembolün fiyat kaynağı (hisseler OYAK, ALTINS1 Mynet Finans).
 - `data/quotes.json`: Boş tohum; canlı fiyatlar R2'de tutulur.
 
 ## Toplam bakiye hesabı
@@ -23,7 +23,7 @@ Her hesap `balance.json` içindeki `category` alanına göre toplama bağlanır:
 Midas hesabı (`midas`) yalnızca nakit TL bakiyesidir; Midas'taki hisse ve fonlar pozisyonlardan tek tek değerlenir, böylece çift sayım olmaz. "Ödemeler sonrası" bakiye, bu ay henüz ödenmemiş (kalan) tutarı düşer; ödenmiş tutarlar zaten bakiyelerden çıkmıştır.
 
 ## Günlük kayıtlar (18:40 TSİ)
-Snapshot ve 30 günlük kapanış arşivi, Cloudflare Worker'ın cron'uyla her gün tam **18:40 TSİ**'de (`40 15 * * *` UTC, Türkiye'de yaz saati yok) alınır; 18:50'de (`50 15 * * *`) bir tekrar daha çalışır. Worker önce fiyatları yeniler (ALTINS1 için canlı Midas fiyatı gelene kadar 3 deneme), sonra `history.json` ve `history/stock-closing.json` dosyalarını doğrudan R2'ye yazar. Gün anahtarı, 18:40 eşiğinin en son geçtiği günden hesaplanır ve ilk tam kayıt günü kilitler; eksik fiyatla (ör. Midas erişilemezken) kaydedilmiş bir gün 18:50 tekrarıyla ya da sonraki tam çalışmayla değiştirilir.
+Snapshot ve 30 günlük kapanış arşivi, Cloudflare Worker'ın cron'uyla her gün tam **18:40 TSİ**'de (`40 15 * * *` UTC, Türkiye'de yaz saati yok) alınır; 18:50'de (`50 15 * * *`) bir tekrar daha çalışır. Worker önce fiyatları yeniler (ALTINS1 için Mynet fiyatı gelene kadar 3 deneme), sonra `history.json` ve `history/stock-closing.json` dosyalarını doğrudan R2'ye yazar. Gün anahtarı, 18:40 eşiğinin en son geçtiği günden hesaplanır ve ilk tam kayıt günü kilitler; eksik fiyatla (ör. Mynet erişilemezken) kaydedilmiş bir gün 18:50 tekrarıyla ya da sonraki tam çalışmayla değiştirilir.
 
 `archive-closing-prices.yml` yalnızca geç bir yedektir (20:30 ve 22:30 TSİ civarı; GitHub çalışmaları saatlerce gecikebildiği için saat garantisi vermez). Gün Worker tarafından tam kaydedildiyse hiçbir şeyi değiştirmez. Kayıtlardaki `capturedBy` alanı `worker-cron` ya da `github-fallback` olur.
 

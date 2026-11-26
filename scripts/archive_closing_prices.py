@@ -7,7 +7,7 @@ ARCHIVE="/tmp/stock-closing-history.json"
 SYMBOLS=["TAVHL","KARSN","THYAO","CGCAM","SISE","ZPLIB.F"]
 ISTANBUL=ZoneInfo("Europe/Istanbul")
 CUTOFF=timedelta(hours=18, minutes=40)
-ALTINS1_PROVIDERS={"Midas", "Midas Reader", "Midas Piyasa Listesi", "Mynet Finans", "Paratic", "Döviz.com"}
+ALTINS1_PROVIDERS = {"Mynet Finans"}
 
 def main():
     with open("/tmp/quotes.json", encoding="utf-8") as f:

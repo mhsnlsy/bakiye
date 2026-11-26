@@ -18,7 +18,7 @@ def fetch(force=False):
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read().decode("utf-8"))
 
-ALTINS1_PROVIDERS = {"Midas", "Midas Reader", "Midas Piyasa Listesi", "Mynet Finans", "Paratic", "Döviz.com"}
+ALTINS1_PROVIDERS = {"Mynet Finans"}
 
 def altins1_is_live(q):
     status = (q.get("quoteStatusBySymbol") or {}).get("ALTINS1") or {}
@@ -34,8 +34,8 @@ def altins1_is_live(q):
 
 def main():
     q = fetch()
-    # ALTINS1 must be a live Midas price, never the purchase-cost fallback: force the Worker
-    # to re-query Midas (it has several routes) and wait between attempts.
+    # ALTINS1 must be a live Mynet Finans price, never the purchase-cost fallback: force the Worker
+    # to re-query Mynet and wait between attempts.
     for attempt in range(1, 7):
         if altins1_is_live(q):
             break

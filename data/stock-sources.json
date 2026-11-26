@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "provider": "OYAK Yatırım + ALTINS1 multi-source",
+  "provider": "OYAK Yatırım + Mynet Finans (ALTINS1)",
   "stocks": {
     "TAVHL": "https://www.oyakyatirim.com.tr/hisse-detay/TAVHL",
     "KARSN": "https://www.oyakyatirim.com.tr/hisse-detay/KARSN",
@@ -8,19 +8,10 @@
     "CGCAM": "https://www.oyakyatirim.com.tr/hisse-detay/CGCAM",
     "SISE": "https://www.oyakyatirim.com.tr/hisse-detay/SISE",
     "ZPLIB.F": "https://www.oyakyatirim.com.tr/hisse-detay/ZPLIB",
-    "ALTINS1": "https://www.getmidas.com/canli-borsa/altins1-hisse/"
+    "ALTINS1": "https://finans.mynet.com/borsa/hisseler/altins1-darphane-altin-sertifikasi/"
   },
   "providers": {
-    "ALTINS1": "Midas primary; Mynet Finans, Paratic and Döviz.com backups"
-  },
-  "fallbacks": {
-    "ALTINS1": [
-      "https://r.jina.ai/http://www.getmidas.com/canli-borsa/altins1-hisse/",
-      "https://www.getmidas.com/canli-borsa/",
-      "https://finans.mynet.com/borsa/hisseler/altins1-darphane-altin-sertifikasi/",
-      "https://piyasa.paratic.com/sertifikalar/altins1/",
-      "https://borsa.doviz.com/hisseler/altins1-darphane-altin-sertifikasi"
-    ]
+    "ALTINS1": "Mynet Finans"
   },
   "validation": {
     "ALTINS1": {

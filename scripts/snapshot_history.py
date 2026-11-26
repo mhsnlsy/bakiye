@@ -36,7 +36,7 @@ def main():
     today_key = today.isoformat()
 
     # The first COMPLETE snapshot of a day locks it: late retries must not overwrite it, but a day
-    # recorded with fallback prices (e.g. Midas was down at 18:40) is replaced by a complete one.
+    # recorded with fallback prices (e.g. Mynet was down at 18:40) is replaced by a complete one.
     existing_history = dashboard.get("history") or {}
     existing_today = next(
         (row for row in (existing_history.get("snapshots") or []) if row.get("date") == today_key), None
