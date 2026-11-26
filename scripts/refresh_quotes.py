@@ -5,8 +5,8 @@ import urllib.request
 
 API = "https://bakiye.muhsin-ulusoy.workers.dev/api/quotes"
 
-def fetch():
-    url = API + "?snapshot=" + str(int(time.time()))
+def fetch(force=False):
+    url = API + "?snapshot=" + str(int(time.time())) + ("&force=1" if force else "")
     req = urllib.request.Request(
         url,
         headers={
@@ -18,8 +18,30 @@ def fetch():
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read().decode("utf-8"))
 
+def altins1_is_live(q):
+    status = (q.get("quoteStatusBySymbol") or {}).get("ALTINS1") or {}
+    price = (q.get("quotes") or {}).get("ALTINS1")
+    return (
+        isinstance(price, (int, float))
+        and price > 0
+        and status.get("status") == "fresh"
+        and status.get("provider") == "Midas"
+    )
+
+
 def main():
     q = fetch()
+    # ALTINS1 must be a live Midas price, never the purchase-cost fallback: force the Worker
+    # to re-query Midas (it has several routes) and wait between attempts.
+    for attempt in range(1, 7):
+        if altins1_is_live(q):
+            break
+        print(f"Midas ALTINS1 not live yet (attempt {attempt}/6); forcing a refresh...")
+        time.sleep(15)
+        try:
+            q = fetch(force=True)
+        except Exception as exc:  # network blip: keep the previous payload and retry
+            print("Refresh attempt failed:", exc)
     prices = q.get("quotes", {})
     required = ["TAVHL", "KARSN", "THYAO", "CGCAM", "SISE", "ZPLIB.F"]
     missing = [s for s in required if not isinstance(prices.get(s), (int, float)) or prices[s] <= 0]

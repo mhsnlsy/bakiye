@@ -36,7 +36,10 @@ def main():
     except FileNotFoundError:
         archive={"version":1,"retentionDays":30,"updatedAt":None,"entries":[]}
 
-    if any(e.get("date") == date for e in archive.get("entries",[])) and not os.environ.get("SNAPSHOT_FORCE"):
+    existing_entry = next((e for e in archive.get("entries",[]) if e.get("date") == date), None)
+    # A day archived without a live ALTINS1 price may be completed by a later run.
+    upgrade = bool(existing_entry) and existing_entry.get("prices",{}).get("ALTINS1") is None and entry["prices"].get("ALTINS1") is not None
+    if existing_entry and not upgrade and not os.environ.get("SNAPSHOT_FORCE"):
         # First successful run of a day locks it; late retries keep the archive as is.
         with open(ARCHIVE,"w",encoding="utf-8") as f:
             json.dump(archive,f,ensure_ascii=False,indent=2)

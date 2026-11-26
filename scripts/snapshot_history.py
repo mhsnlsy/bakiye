@@ -35,15 +35,20 @@ def main():
     today = snapshot_date(now)
     today_key = today.isoformat()
 
-    # First successful snapshot of a day locks it: late retries must not overwrite it.
+    # The first COMPLETE snapshot of a day locks it: late retries must not overwrite it, but a day
+    # recorded with fallback prices (e.g. Midas was down at 18:40) is replaced by a complete one.
     existing_history = dashboard.get("history") or {}
-    if (
-        any(row.get("date") == today_key for row in (existing_history.get("snapshots") or []))
-        and not os.environ.get("SNAPSHOT_FORCE")
-    ):
-        HISTORY_FILE.write_text(json.dumps(existing_history, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print(f"18:40 snapshot already exists for {today_key}; keeping the first one.")
-        return
+    existing_today = next(
+        (row for row in (existing_history.get("snapshots") or []) if row.get("date") == today_key), None
+    )
+    new_is_complete = bool(summary.get("complete", True)) and not (summary.get("purchasePriceFallbackSymbols") or [])
+    if existing_today and not os.environ.get("SNAPSHOT_FORCE"):
+        existing_complete = existing_today.get("valuationComplete", True) and not existing_today.get("purchasePriceFallbackSymbols")
+        if existing_complete or not new_is_complete:
+            HISTORY_FILE.write_text(json.dumps(existing_history, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            print(f"18:40 snapshot already exists for {today_key}; keeping the first one.")
+            return
+        print(f"Replacing incomplete snapshot of {today_key} with a complete one.")
 
     if not positions:
         raise SystemExit("Snapshot refused: unified dashboard has no positions.")
