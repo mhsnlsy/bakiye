@@ -96,6 +96,13 @@
     "realCostBaseDate": "2026-11-25",
     "realCostUpdatedAt": "2026-11-26",
     "dailyTlrefCostAdded": 0.0576,
-    "dailyTlrefCostUpdatedAt": "2026-11-26"
+    "dailyTlrefCostUpdatedAt": "2026-11-26",
+    "lots": [
+      {
+        "qty": 20,
+        "cost": 68.3,
+        "date": "2026-11-25"
+      }
+    ]
   }
 ]
