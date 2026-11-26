@@ -236,23 +236,39 @@ function portfolioSummary(balance,quotes,positions,closingHistory){
   tlrefDailyCostAdded+=(Number(p.dailyTlrefCostAdded)||0)*qty;
   positionCount+=qty;
  }
- const fxValue=id=>Object.entries((accounts[id]?.currencies)||{}).reduce((sum,[code,quantity])=>{
-  const amount=Number(quantity)||0,rate=Number((quotes?.fx||{})[code+"TRY"]);
-  if(amount>0&&!(Number.isFinite(rate)&&rate>0))missingPriceSymbols.push(code+"TRY");
-  return sum+(Number.isFinite(rate)&&rate>0?amount*rate:0);
- },0);
- const tryValue=Object.values(accounts).filter(x=>x.category==="try").reduce((sum,x)=>sum+(Number(x.value)||0),0);
- const bnc=fxValue("bnc"),cashFx=fxValue("doviz"),bankFx=fxValue("bankaDoviz");
- const goldGrams=Number(accounts.nkolayAltin?.grams)||0,goldPrice=Number(quotes?.goldGramTRY)||0;
- if(goldGrams>0&&!(Number.isFinite(goldPrice)&&goldPrice>0))missingPriceSymbols.push("Gram Altın");
- const gold=goldGrams>0&&goldPrice>0?goldGrams*goldPrice:0;
- const receivable=Object.values(accounts).filter(x=>x.category==="receivable").reduce((sum,x)=>sum+(Number(x.value)||0),0);
- const components={stocks:money(stocks),funds:money(funds),try:money(tryValue),bnc:money(bnc),cashFx:money(cashFx),bankFx:money(bankFx),gold:money(gold),receivable:money(receivable)};
+ const FX_BUCKET={bnc:"bnc",doviz:"cashFx",bankaDoviz:"bankFx"};
+ const goldPrice=Number(quotes?.goldGramTRY)||0;
+ const buckets={try:0,bnc:0,cashFx:0,bankFx:0,gold:0,receivable:0},accountBreakdown=[],unlinkedAccounts=[];
+ let accountsRaw=0;
+ // Every account is linked to the total by its category, never by a hard-coded id:
+ // try/receivable -> value, fx -> currencies x live rate, gold -> grams x gram price.
+ // Known fx ids keep their own card (bnc / doviz / bankaDoviz); any other fx account joins cashFx.
+ // A category this code does not know is reported in unlinkedAccounts instead of vanishing.
+ for(const [id,acc] of Object.entries(accounts)){
+  const category=acc?.category;let amount=0,bucket=null;
+  if(category==="try"||category==="receivable"){amount=Number(acc.value)||0;bucket=category}
+  else if(category==="fx"){
+   amount=Object.entries(acc.currencies||{}).reduce((sum,[code,quantity])=>{
+    const n=Number(quantity)||0,rate=Number((quotes?.fx||{})[code+"TRY"]);
+    if(n>0&&!(Number.isFinite(rate)&&rate>0))missingPriceSymbols.push(code+"TRY");
+    return sum+(Number.isFinite(rate)&&rate>0?n*rate:0);
+   },0);
+   bucket=FX_BUCKET[id]||"cashFx";
+  }else if(category==="gold"){
+   const grams=Number(acc.grams)||0;
+   if(grams>0&&!(goldPrice>0))missingPriceSymbols.push("Gram Altın");
+   amount=grams>0&&goldPrice>0?grams*goldPrice:0;bucket="gold";
+  }else unlinkedAccounts.push(id);
+  if(bucket){buckets[bucket]+=amount;accountsRaw+=amount}
+  accountBreakdown.push({id,label:acc?.label||id,category:category||null,bucket,value:money(amount),linked:bucket!==null});
+ }
+ const components={stocks:money(stocks),funds:money(funds),try:money(buckets.try),bnc:money(buckets.bnc),cashFx:money(buckets.cashFx),bankFx:money(buckets.bankFx),gold:money(buckets.gold),receivable:money(buckets.receivable)};
  const portfolioValue=money(components.stocks+components.funds);
  const total=money(Object.values(components).reduce((sum,x)=>sum+x,0));
  const nominal=money(nominalCostTotal),real=money(realCostTotal);
+ const expectedTotal=money(stocks+funds+accountsRaw),reconciliation={expected:expectedTotal,total,diff:money(total-expectedTotal),ok:Math.abs(total-expectedTotal)<0.05&&unlinkedAccounts.length===0};
  return {
-  ...components,portfolioValue,total,complete:missingPriceSymbols.length===0&&purchasePriceFallbackSymbols.length===0&&stalePriceSymbols.length===0,
+  ...components,portfolioValue,total,accountBreakdown,unlinkedAccounts,reconciliation,complete:missingPriceSymbols.length===0&&purchasePriceFallbackSymbols.length===0&&stalePriceSymbols.length===0&&unlinkedAccounts.length===0,
   missingPriceSymbols:[...new Set(missingPriceSymbols)],fallbackPriceSymbols,
   purchasePriceFallbackSymbols:[...new Set(purchasePriceFallbackSymbols)],
   stalePriceSymbols:[...new Set(stalePriceSymbols)],

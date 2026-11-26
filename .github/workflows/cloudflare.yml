@@ -187,6 +187,9 @@ jobs:
             throw new Error("ALTINS1 is missing a current/archived market price.");
           }
           const s = data.summary;
+          if (!s.reconciliation?.ok || (s.unlinkedAccounts || []).length) {
+            throw new Error("Not every account is linked to the total: " + JSON.stringify({ reconciliation: s.reconciliation, unlinked: s.unlinkedAccounts }));
+          }
           const parts = ["stocks","funds","try","bnc","cashFx","bankFx","gold","receivable"];
           const recomputed = Math.round(parts.reduce((sum, key) => sum + Number(s[key] || 0), 0) * 100) / 100;
           if (Math.abs(recomputed - Number(s.total)) >= 0.01) {

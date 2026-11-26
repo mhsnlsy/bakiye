@@ -401,13 +401,11 @@ function calc(){
   return {p,qty,avg,real,price,market,rp,np,dp,dailyPct,tlrefImpact,quoteStale,quoteFetchedAt,quoteError:quoteMeta.error||null,usedFallback,usedPurchaseFallback,fallbackDate,nominalPct:cost?np/cost*100:0,dailyPnlPct:dailyPct,realPct:(real*qty)?rp/(real*qty)*100:0};
  });
  const a=balanceData.accounts||{};
- const tryVal=Object.values(a).filter(x=>x.category==="try").reduce((s,x)=>s+(Number(x.value)||0),0);
  const fxVal=id=>Object.entries((a[id]||{}).currencies||{}).reduce((s,[code,qty])=>{
   const amount=Number(qty)||0,rate=Number(rates[code+"TRY"]);
   if(amount>0&&!(Number.isFinite(rate)&&rate>0))missingQuoteSymbols.push(code+"TRY");
   return s+amount*(Number.isFinite(rate)&&rate>0?rate:0);
  },0);
- const bncVal=fxVal("bnc"),cashFx=fxVal("doviz"),bankFx=fxVal("bankaDoviz");
  function fxCalcText(id,rates){
   const x=a[id]||{},parts=Object.entries(x.currencies||{}).map(([code,qty])=>{
    const n=Number(qty)||0,rate=Number(rates[code+"TRY"])||0;
@@ -415,10 +413,23 @@ function calc(){
   });
   return parts.length?parts.join(" + ")+" = "+fmt(fxVal(id)):"Döviz miktarı yok";
  }
- const goldGrams=Number(a.nkolayAltin?.grams)||0,goldPrice=Number(quoteData.goldGramTRY)||0;
  const goldPriceStatus=quoteData.goldPriceStatus||"unavailable";
- if(goldGrams>0&&!(Number.isFinite(goldPrice)&&goldPrice>0))missingQuoteSymbols.push("Gram Altın");
- const gold=goldGrams*goldPrice,receivable=Number(a.tahminiAlacak?.value)||0;
+ const FX_BUCKET={bnc:"bnc",doviz:"cashFx",bankaDoviz:"bankFx"},goldPrice=Number(quoteData.goldGramTRY)||0;
+ const buckets={try:0,bnc:0,cashFx:0,bankFx:0,gold:0,receivable:0},accountBreakdown=[],unlinkedAccounts=[];
+ // Same linking rule as the Worker: by category, never by account id.
+ for(const [id,acc] of Object.entries(a)){
+  const category=acc?.category;let amount=0,bucket=null;
+  if(category==="try"||category==="receivable"){amount=Number(acc.value)||0;bucket=category}
+  else if(category==="fx"){amount=fxVal(id);bucket=FX_BUCKET[id]||"cashFx"}
+  else if(category==="gold"){
+   const grams=Number(acc.grams)||0;
+   if(grams>0&&!(goldPrice>0))missingQuoteSymbols.push("Gram Altın");
+   amount=grams>0&&goldPrice>0?grams*goldPrice:0;bucket="gold";
+  }else unlinkedAccounts.push(id);
+  if(bucket)buckets[bucket]+=amount;
+  accountBreakdown.push({id,label:acc?.label||id,category:category||null,bucket,value:round2(amount),linked:bucket!==null});
+ }
+ const tryVal=buckets.try,bncVal=buckets.bnc,cashFx=buckets.cashFx,bankFx=buckets.bankFx,gold=buckets.gold,receivable=buckets.receivable;
  stocks=round2(stocks);funds=round2(funds);
  const portfolioValue=round2(stocks+funds);
  const tryVal2=round2(tryVal),bncVal2=round2(bncVal),cashFx2=round2(cashFx),bankFx2=round2(bankFx),gold2=round2(gold),receivable2=round2(receivable);
@@ -428,7 +439,7 @@ function calc(){
  const totalMonthlyObligations=balanceData.monthlyObligations?.summary?.totalMonthly;
  const obligations=totalMonthlyObligations==null?(remainingObligations==null?null:remainingObligations):totalMonthlyObligations;
  const netObligations=remainingObligations==null?obligations:remainingObligations;
- return {rows,stocks,funds,portfolioValue,realPnl,nominalPnl,dailyPnl,positionCount,tlrefAdded,tryVal:tryVal2,bncVal:bncVal2,cashFx:cashFx2,bankFx:bankFx2,gold:gold2,goldPrice,goldPriceStatus,goldPriceSource:quoteData.goldPriceSource||"Gram altın",goldPriceTime:quoteData.goldPriceTime||null,receivable:receivable2,total,paidObligations,remainingObligations,obligations,netObligations,net:round2(total-(netObligations||0)),rates,fallbackQuoteSymbols:[...new Set(fallbackQuoteSymbols)],purchasePriceFallbackSymbols:[...new Set(purchasePriceFallbackSymbols)],missingQuoteSymbols:[...new Set(missingQuoteSymbols)],fallbackQuoteDate:closeEntry?.date||null};
+ return {rows,accountBreakdown,unlinkedAccounts,stocks,funds,portfolioValue,realPnl,nominalPnl,dailyPnl,positionCount,tlrefAdded,tryVal:tryVal2,bncVal:bncVal2,cashFx:cashFx2,bankFx:bankFx2,gold:gold2,goldPrice,goldPriceStatus,goldPriceSource:quoteData.goldPriceSource||"Gram altın",goldPriceTime:quoteData.goldPriceTime||null,receivable:receivable2,total,paidObligations,remainingObligations,obligations,netObligations,net:round2(total-(netObligations||0)),rates,fallbackQuoteSymbols:[...new Set(fallbackQuoteSymbols)],purchasePriceFallbackSymbols:[...new Set(purchasePriceFallbackSymbols)],missingQuoteSymbols:[...new Set(missingQuoteSymbols)],fallbackQuoteDate:closeEntry?.date||null};
 }
 function prevClosingBase(x){ const entries=Array.isArray(closingHistoryData.entries)?closingHistoryData.entries:[]; const todayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul"}).format(new Date()); const prev=entries.filter(e=>e.date&&e.date<todayKey).sort((a,b)=>a.date.localeCompare(b.date)).at(-1); return prev?x.rows.reduce((s,r)=>s+(Number(prev.prices?.[r.p.symbol])||0)*r.qty,0):0; }
 function render(){
@@ -438,6 +449,7 @@ function render(){
  const calculated=calc();
  const s=dashboardSummary;
  const x=s?{...calculated,
+  accountBreakdown:s.accountBreakdown||calculated.accountBreakdown,unlinkedAccounts:s.unlinkedAccounts||calculated.unlinkedAccounts,
   stocks:Number(s.stocks)||0,funds:Number(s.funds)||0,portfolioValue:Number(s.portfolioValue)||0,
   tryVal:Number(s.try)||0,bncVal:Number(s.bnc)||0,cashFx:Number(s.cashFx)||0,
   bankFx:Number(s.bankFx)||0,gold:Number(s.gold)||0,receivable:Number(s.receivable)||0,
@@ -456,13 +468,15 @@ function render(){
  // Total-varlık audit: the displayed hero total must equal the sum of the
  // same rounded components shown in the asset cards. Midas is intentionally
  // excluded because it is only the account/container of the stock positions.
- const checkSum=round2(x.stocks+x.funds+x.tryVal+x.bncVal+x.cashFx+x.bankFx+x.gold+x.receivable);
+ const unlinked=x.unlinkedAccounts||[];
+ // Independent audit: stocks/funds + every account's own TL value (not the category cards).
+ const checkSum=round2(x.stocks+x.funds+(x.accountBreakdown||[]).filter(r=>r.linked).reduce((t,r)=>t+r.value,0));
  const checkSumEl=document.getElementById("checkSum"); if(checkSumEl)checkSumEl.textContent=fmt(checkSum);
  const checkStatusEl=document.getElementById("totalCheckStatus");
  if(checkStatusEl){
-   const ok=Math.abs(checkSum-x.total)<0.01;
+   const ok=Math.abs(checkSum-x.total)<0.05&&!unlinked.length;
    const missing=x.missingQuoteSymbols||[],fallback=x.fallbackQuoteSymbols||[],purchase=x.purchasePriceFallbackSymbols||[],stale=x.staleQuoteSymbols||[];
-   checkStatusEl.textContent=missing.length?"⚠ Eksik fiyat · "+missing.join(", "):
+   checkStatusEl.textContent=unlinked.length?"⚠ Toplama bağlı olmayan hesap · "+unlinked.join(", "):missing.length?"⚠ Eksik fiyat · "+missing.join(", "):
      (purchase.length?"⚠ "+purchase.join(", ")+" alış maliyetiyle geçici değerleniyor":
      (stale.length?"⚠ Eski fiyat · "+stale.join(", "):
      (fallback.length?"✓ Toplam tutarlı · son kapanış kullanıldı":
@@ -559,19 +573,18 @@ function render(){
  const aa=balanceData.accounts||{};
  const currencyLabel=id=>Object.entries(aa[id]?.currencies||{}).filter(([,amount])=>Number(amount)>0).map(([code,amount])=>nfmt(Number(amount))+" "+safe(code)).join(" · ")||"Döviz miktarı girilmedi";
  const goldAccountText=Number(x.goldPrice)>0?fmt(x.gold):"Fiyat alınamadı";
- const accountRows=[
-  ["N Kolay","TL / Banka",fmt(Number(aa.nkolay?.value)||0),true],
-  ["Enpara","TL / Banka",fmt(Number(aa.enpara?.value)||0),true],
-  ["Döviz","Döviz",fmt(x.cashFx),true,currencyLabel("doviz")],
-  ["Banka döviz","Döviz",fmt(x.bankFx),true,currencyLabel("bankaDoviz")],
-  ["Midas TL","TL / Aracı kurum",fmt(Number(aa.midas?.value)||0),true],
-  ["Midas portföyü","Hisse / Fon",fmt(x.portfolioValue),false],
-  ["BNC","USD / Banka",fmt(x.bncVal),true,currencyLabel("bnc")],
-  ["N Kolay Altın","Altın",goldAccountText,true,nfmt(Number(aa.nkolayAltin?.grams)||0)+" g"],
-  ["Nakit","TL / Banka",fmt(Number(aa.nakit?.value)||0),true],
-  ["TL bakiyeleri toplamı","TL / Toplam",fmt(x.tryVal),true]
- ];
- document.getElementById("accountsBody").innerHTML=accountRows.map(r=>'<tr><td>'+r[0]+(r[4]?'<span class="subline">'+r[4]+'</span>':'')+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td class="'+(r[3]?"good":"")+'">'+(r[3]?"Dahil":"Hisseler/fonlarda sayıldı")+'</td></tr>').join("");
+ const categoryLabel={try:"TL / Banka",fx:"Döviz",gold:"Altın",receivable:"Alacak"};
+ const accountRows=[];
+ for(const r of (x.accountBreakdown||[])){
+  const acc=aa[r.id]||{};
+  const cat=r.id==="midas"?"TL / Aracı kurum":r.id==="bnc"?"USD / Banka":(categoryLabel[r.category]||"Tanımsız kategori");
+  const value=r.category==="gold"&&!(Number(x.goldPrice)>0)?"Fiyat alınamadı":fmt(r.value);
+  const sub=r.category==="fx"?currencyLabel(r.id):(r.category==="gold"?nfmt(Number(acc.grams)||0)+" g":"");
+  accountRows.push([safe(r.id==="midas"?"Midas TL":r.label),cat,value,r.linked,sub,r.linked?"Dahil":"⚠ Toplama bağlı değil"]);
+ }
+ accountRows.push(["Midas portföyü","Hisse / Fon",fmt(x.portfolioValue),false,"","Hisseler/fonlarda sayıldı"]);
+ accountRows.push(["TL bakiyeleri toplamı","TL / Toplam",fmt(x.tryVal),true,"","Dahil"]);
+ document.getElementById("accountsBody").innerHTML=accountRows.map(r=>'<tr><td>'+r[0]+(r[4]?'<span class="subline">'+r[4]+'</span>':'')+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td class="'+(r[3]?"good":(String(r[5]).startsWith("⚠")?"bad":""))+'">'+r[5]+'</td></tr>').join("");
  document.getElementById("liveFxRates").textContent="USD "+nfmt(fx.USDTRY||0)+" · EUR "+nfmt(fx.EURTRY||0)+" · GBP "+nfmt(fx.GBPTRY||0);
  document.getElementById("liveFxSub").textContent="Döviz.com · "+(quoteData.lastRefresh?new Date(quoteData.lastRefresh).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Istanbul"}):"—");
  const grossTlref=Number(tlrefData.grossAnnualRate||0)*100;
