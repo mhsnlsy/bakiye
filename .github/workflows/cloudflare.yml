@@ -122,8 +122,7 @@ jobs:
           npx wrangler@latest r2 object put bakiye-data/positions.json --file=data/positions.json --content-type=application/json --remote
           npx wrangler@latest r2 object put bakiye-data/stock-sources.json --file=data/stock-sources.json --content-type=application/json --remote
 
-      - name: Verify Midas ALTINS1 current-price quote
-        continue-on-error: true
+      - name: Verify ALTINS1 primary and backup market-price quote
         run: |
           node --input-type=module <<'NODE'
           const url = "https://bakiye.muhsin-ulusoy.workers.dev/api/quotes?force=1&midas-verify=" + Date.now();
@@ -133,17 +132,20 @@ jobs:
           const altins1 = Number(data.quotes?.ALTINS1);
           const status = data.quoteStatusBySymbol?.ALTINS1?.status;
           const provider = data.quoteStatusBySymbol?.ALTINS1?.provider;
+          const sourceUrl = data.quoteStatusBySymbol?.ALTINS1?.sourceUrl;
+          const allowedProviders = ["Midas","Midas Reader","Midas Piyasa Listesi","Mynet Finans","Paratic","Döviz.com"];
           const details = {
-            sourceUrl: data.stockSourceUrls?.ALTINS1,
+            configuredPrimaryUrl: data.stockSourceUrls?.ALTINS1,
+            selectedSourceUrl: sourceUrl,
             price: altins1,
             status,
             provider,
             error: data.quoteStatusBySymbol?.ALTINS1?.error,
             relatedErrors: (data.errors || []).filter(x => /ALTINS1|Midas/i.test(x))
           };
-          console.log("Midas ALTINS1 current-price-box check:", JSON.stringify(details));
-          if (!Number.isFinite(altins1) || altins1 <= 0 || status !== "fresh" || provider !== "Midas") {
-            throw new Error("Midas detail-page quote unavailable; portfolio entry remains at same-day cost fallback.");
+          console.log("ALTINS1 primary/fallback market-price check:", JSON.stringify(details));
+          if (!Number.isFinite(altins1) || altins1 <= 0 || status !== "fresh" || !allowedProviders.includes(provider) || !sourceUrl) {
+            throw new Error("ALTINS1 market quote unavailable from all approved providers; purchase-cost fallback must not be archived.");
           }
           NODE
 
@@ -166,6 +168,17 @@ jobs:
           for (const p of expectedPositions) {
             if (Math.abs(Number(bySymbol.get(p.symbol)?.avgCost) - Number(p.avgCost)) >= 0.001) {
               throw new Error("Average cost mismatch for " + p.symbol);
+            }
+          }
+          // Lot records are the immutable acquisition-cost source of truth.
+          for (const p of expectedPositions.filter(x => Array.isArray(x.lots) && x.lots.length)) {
+            const lotQty = p.lots.reduce((sum, lot) => sum + Number(lot.qty || 0), 0);
+            const lotCost = p.lots.reduce((sum, lot) => sum + Number(lot.qty || 0) * Number(lot.cost || 0), 0);
+            if (Math.abs(lotQty - Number(p.qty)) >= 0.000001) {
+              throw new Error("Purchase lots quantity mismatch for " + p.symbol);
+            }
+            if (Math.abs(lotCost / lotQty - Number(p.avgCost)) >= 0.001) {
+              throw new Error("Purchase lots average-cost mismatch for " + p.symbol);
             }
           }
           for (const [id, acc] of Object.entries(expectedBalance.accounts || {})) {
