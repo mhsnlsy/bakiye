@@ -4,6 +4,8 @@ const TLREF="https://www.borsaistanbul.com/endeksler/tlref";
 const TLREF_FALLBACK="https://borsa.doviz.com/endeksler/tlref-turk-lirasi-gecelik-referans-faiz-orani/tarihsel-veri";
 const STOCKS=["TAVHL","KARSN","THYAO","CGCAM","SISE","ZPLIB.F","ALTINS1"];
 const MIDAS_URL="https://www.getmidas.com/canli-borsa/altins1-hisse/";
+const ALTINS1_PRICE_MIN=1,ALTINS1_PRICE_MAX=1000;
+function validAltins1Price(value){const p=Number(value);return Number.isFinite(p)&&p>=ALTINS1_PRICE_MIN&&p<=ALTINS1_PRICE_MAX}
 const SOURCE_SYMBOL={"ZPLIB.F":"ZPLIB"};
 const FXC=["USD","EUR","GBP"];
 const TCMB="https://www.tcmb.gov.tr/kurlar/today.xml";
@@ -98,26 +100,23 @@ function altins1MynetQuote(h){
   /Son\s+Fiyat\s*[:：]?\s*([0-9]+(?:[.,][0-9]+)?)/i
  ]){
   const m=t.match(re),price=m?num(m[1]):null;
-  if(price!=null&&price>0)return {price,time:(t.match(/Son:\s*[^0-9]{0,40}(\d{2}:\d{2})/i)||[])[1]||null};
+  if(validAltins1Price(price))return {price,time:(t.match(/Son:\s*[^0-9]{0,40}(\d{2}:\d{2})/i)||[])[1]||null};
  }
- const q=stockQuote(h,"ALTINS1");
- return q.price!=null&&q.price>0?q:{price:null,time:null};
+ return {price:null,time:null,error:"Mynet ALTINS1 son fiyat etiketi bulunamadı"};
 }
 function altins1ParaticQuote(h){
- const t=text(h);
- const m=t.match(/([0-9]+(?:[.,][0-9]+)?)\s+Ö\.?\s*Kapanış/i);
+ const t=text(h),heading=/\bALTINS1\b[\s\S]{0,240}\bDARPHANE\b/i,index=t.search(heading);
+ if(index<0)return {price:null,time:null,error:"Paratic ALTINS1 başlığı bulunamadı"};
+ const quoteSection=t.slice(index,index+1800);
+ const m=quoteSection.match(/\b([0-9]{1,3}(?:[.,][0-9]{2}))\s+Ö\.?\s*Kapanış\s*:/i);
  const price=m?num(m[1]):null;
- if(price!=null&&price>0)return {price,time:(t.match(/(\d{2}:\d{2}:\d{2})/)||[])[1]||null};
- const q=stockQuote(h,"ALTINS1");
- return q.price!=null&&q.price>0?q:{price:null,time:null};
+ return {price:validAltins1Price(price)?price:null,time:null,error:validAltins1Price(price)?null:"Paratic ALTINS1 son işlem fiyatı doğrulanamadı"};
 }
 function altins1DovizQuote(h){
  const t=text(h);
  const m=t.match(/\bSon\s*\(\s*(\d{2}:\d{2}(?::\d{2})?)\s*\)\s*([0-9]+(?:[.,][0-9]+)?)/i);
  const price=m?num(m[2]):null;
- if(price!=null&&price>0)return {price,time:m[1]};
- const q=stockQuote(h,"ALTINS1");
- return q.price!=null&&q.price>0?q:{price:null,time:null};
+ return {price:validAltins1Price(price)?price:null,time:m&&validAltins1Price(price)?m[1]:null,error:validAltins1Price(price)?null:"Döviz.com ALTINS1 Son (saat) fiyatı bulunamadı"};
 }
 async function getAltins1Page(url,referer,timeoutMs=5000,plain=false){
  const headers={
@@ -150,7 +149,7 @@ async function getAltins1Quote(){
   try{
    const body=await getAltins1Page(source.url,source.referer,source.timeout,!!source.plain);
    const parsed=source.parse(body);
-   if(Number.isFinite(parsed?.price)&&parsed.price>0){
+   if(validAltins1Price(parsed?.price)){
     return {...parsed,provider:source.provider,sourceUrl:source.url};
    }
    failures.push(source.provider+": sayfada doğrulanabilir fiyat alanı bulunamadı");
@@ -203,7 +202,7 @@ async function liveQuotes(env){
      if(s==="ALTINS1"){provider=parsed.provider;sourceUrl=parsed.sourceUrl}
      if(price==null||price<=0)error=parsed.error||(s==="ALTINS1"?"ALTINS1 kaynaklarından fiyat ayrıştırılamadı":"OYAK fiyatı ayrıştırılamadı");
    }else error=String(r.reason?.message||r.reason||(s==="ALTINS1"?"ALTINS1":"OYAK")+" isteği başarısız");
-   if(price!=null&&price>0){
+   if(price!=null&&price>0&&(s!=="ALTINS1"||validAltins1Price(price))){
      q[s]=price;fulfilled++;if(quoteTime)quoteTimes[s]=quoteTime;quoteFetchedAt[s]=now;
      quoteStatusBySymbol[s]={status:"fresh",provider,fetchedAt:now,sourceUrl,error:null};
    }else{
@@ -347,10 +346,10 @@ const CLOSING_SYMBOLS=["TAVHL","KARSN","THYAO","CGCAM","SISE","ZPLIB.F"];
 // Turkey has no DST (UTC+3). A run belongs to the day whose 18:40 TSİ mark most recently passed.
 function snapshotDayKey(now){return new Date(now.getTime()+TSI_OFFSET_MS-SNAPSHOT_CUTOFF_MS).toISOString().slice(0,10)}
 const ALTINS1_VALID_PROVIDERS=new Set(["Midas","Midas Reader","Midas Piyasa Listesi","Mynet Finans","Paratic","Döviz.com"]);
-const altins1IsLive=q=>{const st=q?.quoteStatusBySymbol?.ALTINS1,p=Number(q?.quotes?.ALTINS1);return p>0&&st?.status==="fresh"&&ALTINS1_VALID_PROVIDERS.has(st?.provider)&&!!st?.sourceUrl};
+const altins1IsLive=q=>{const st=q?.quoteStatusBySymbol?.ALTINS1,p=Number(q?.quotes?.ALTINS1);return validAltins1Price(p)&&st?.status==="fresh"&&ALTINS1_VALID_PROVIDERS.has(st?.provider)&&!!st?.sourceUrl};
 async function dailySnapshot(env,now=new Date(),getQuotes=liveQuotes){
  const dayKey=snapshotDayKey(now),log=[];
- // 1) fresh quotes; ALTINS1 must be a live Midas price, so retry a few times before giving up on it.
+ // 1) fresh quotes; ALTINS1 must come from a recently fetched, validated approved provider.
  let quotes=null;
  for(let attempt=1;attempt<=3;attempt++){
   try{quotes=await getQuotes(env);await put(env,"quotes.json",quotes)}catch(e){log.push("quotes attempt "+attempt+": "+String(e?.message||e))}
