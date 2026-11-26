@@ -7,6 +7,7 @@ ARCHIVE="/tmp/stock-closing-history.json"
 SYMBOLS=["TAVHL","KARSN","THYAO","CGCAM","SISE","ZPLIB.F"]
 ISTANBUL=ZoneInfo("Europe/Istanbul")
 CUTOFF=timedelta(hours=18, minutes=40)
+ALTINS1_PROVIDERS={"Midas", "Midas Reader", "Midas Piyasa Listesi", "Mynet Finans", "Paratic", "Döviz.com"}
 
 def main():
     with open("/tmp/quotes.json", encoding="utf-8") as f:
@@ -28,7 +29,9 @@ def main():
         "source":q.get("source","OYAK Yatırım"),
         "sourceUrl":q.get("sourceUrl",""),
         "stockSourceUrls":q.get("stockSourceUrls",{}),
-        "prices":{**{s:float(prices[s]) for s in SYMBOLS},"ALTINS1":float(prices["ALTINS1"]) if isinstance(prices.get("ALTINS1"),(int,float)) and prices["ALTINS1"]>0 and (q.get("quoteStatusBySymbol") or {}).get("ALTINS1",{}).get("status")=="fresh" and (q.get("quoteStatusBySymbol") or {}).get("ALTINS1",{}).get("provider")=="Midas" else None}
+        "altins1Provider":(q.get("quoteStatusBySymbol") or {}).get("ALTINS1",{}).get("provider"),
+        "altins1SourceUrl":(q.get("quoteStatusBySymbol") or {}).get("ALTINS1",{}).get("sourceUrl"),
+        "prices":{**{s:float(prices[s]) for s in SYMBOLS},"ALTINS1":float(prices["ALTINS1"]) if isinstance(prices.get("ALTINS1"),(int,float)) and prices["ALTINS1"]>0 and (q.get("quoteStatusBySymbol") or {}).get("ALTINS1",{}).get("status")=="fresh" and (q.get("quoteStatusBySymbol") or {}).get("ALTINS1",{}).get("provider") in ALTINS1_PROVIDERS and bool((q.get("quoteStatusBySymbol") or {}).get("ALTINS1",{}).get("sourceUrl")) else None}
     }
 
     try:
