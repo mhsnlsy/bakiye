@@ -161,27 +161,23 @@ jobs:
               throw new Error("R2 positions mismatch for " + p.symbol + ": expected " + p.qty + ", got " + bySymbol.get(p.symbol)?.qty);
             }
           }
-          if (Number(bySymbol.get("CGCAM")?.qty) !== 758) {
-            throw new Error("CGCAM quantity not synced to dashboard API (expected 758).");
+          // Expected values come from the committed data files, not hard-coded numbers.
+          const expectedBalance = JSON.parse(fs.readFileSync("data/balance.json", "utf8"));
+          for (const p of expectedPositions) {
+            if (Math.abs(Number(bySymbol.get(p.symbol)?.avgCost) - Number(p.avgCost)) >= 0.001) {
+              throw new Error("Average cost mismatch for " + p.symbol);
+            }
           }
-          if (Number(bySymbol.get("ALTINS1")?.qty) !== 20) {
-            throw new Error("ALTINS1 quantity not synced to dashboard API.");
+          for (const [id, acc] of Object.entries(expectedBalance.accounts || {})) {
+            if (acc.value != null && Math.abs(Number(data.balance.accounts?.[id]?.value) - Number(acc.value)) >= 0.01) {
+              throw new Error("Balance mismatch for account " + id + ": expected " + acc.value + ", got " + data.balance.accounts?.[id]?.value);
+            }
           }
-          if (Math.abs(Number(bySymbol.get("ALTINS1")?.avgCost) - 68.30) >= 0.001) {
-            throw new Error("ALTINS1 average purchase cost is incorrect.");
-          }
-          if (Number(data.balance.accounts?.nkolay?.value) !== 77800) {
-            throw new Error("N Kolay balance is not 77,800 TL.");
-          }
-          if (Math.abs(Number(data.balance.accounts?.midas?.value) - 1880) >= 0.01) {
-            throw new Error("Midas TL balance is not 1,880 TL.");
-          }
-          const expectedTry = 77800 + 0 + 1000 + 1880;
+          const expectedTry = Object.values(expectedBalance.accounts || {})
+            .filter(x => x.category === "try")
+            .reduce((sum, x) => sum + (Number(x.value) || 0), 0);
           if (Math.abs(Number(data.summary.try) - expectedTry) >= 0.01) {
             throw new Error("TL balances do not reconcile: expected " + expectedTry + ", got " + data.summary.try);
-          }
-          if (Math.abs(Number(bySymbol.get("CGCAM")?.avgCost) - 25.92) >= 0.001) {
-            throw new Error("CGCAM average purchase cost is not 25.92 TL.");
           }
           if ((data.summary.missingPriceSymbols || []).includes("ALTINS1")) {
             throw new Error("ALTINS1 is missing a current/archived market price.");
