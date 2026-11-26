@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-11-25",
+  "asOf": "2026-11-26",
   "source": "Manuel girilen bakiye verileri",
   "accounts": {
     "nkolay": {
@@ -52,7 +52,7 @@
     },
     "midas": {
       "label": "Midas",
-      "value": 984,
+      "value": 647.2,
       "category": "try"
     }
   },
@@ -81,7 +81,7 @@
       "totalMonthly": 88569.6
     }
   },
-  "note": "Bakiye verileri Google Sheets kullanılmadan manuel güncellenir.",
+  "note": "Bakiye verileri Google Sheets kullanılmadan manuel güncellenir. | ALTINS1 alımı 2026-11-26: 5 adet × ₺67.36 = ₺336.80; Midas TL bakiyesinden düşüldü.",
   "fxSource": "Döviz.com serbest piyasa",
   "fxUnitsNote": "Döviz hesapları para birimi miktarı olarak tutulur; TL karşılığı güncel kurlarla hesaplanır.",
   "depositBenchmark": {
