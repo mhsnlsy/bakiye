@@ -196,7 +196,7 @@ body[data-app-ready="true"] #initialLoadScreen{display:none}
   <div class="metricCard"><span>Birikmiş TLREF reel maliyeti</span><strong id="tlrefAdded">—</strong><small id="tlrefAddedSub">Bugünkü portföy maliyeti farkı</small></div>
   <div class="metricCard"><span>Son TLREF güncellemesindeki maliyet artışı</span><strong id="dailyRealCostChange">—</strong><small id="dailyRealCostSub">İlk gün: referans oluşturuldu</small></div>
 </div>
- <div class="notice" id="priceNotice">Hisse fiyatları OYAK Yatırım ve Midas kaynaklarından alınır. ALTINS1 fiyatı Midas canlı borsa tablosundan izlenir; kaynak ve eski fiyat durumu her pozisyonun yanında gösterilir.</div>
+ <div class="notice" id="priceNotice">Hisse fiyatları OYAK Yatırım ve Midas kaynaklarından alınır. ALTINS1 fiyatı Midas, Mynet Finans, Paratic veya Döviz.com kaynaklarından doğrulanarak alınır; kaynak ve eski fiyat durumu pozisyon yanında gösterilir.</div>
 </section>
 
 <section class="section">
@@ -472,7 +472,7 @@ function render(){
    valuationStatusEl.textContent=missing.length?
      "Eksik fiyat nedeniyle toplam kısmi: "+missing.join(", ")+
      (purchase.length?" Alış maliyetiyle geçici değerlenen: "+purchase.join(", ")+".":"."):
-     (purchase.length?purchase.join(", ")+" için Midas fiyatı alınamadı; pozisyon alış maliyetiyle geçici değerleniyor.":
+     (purchase.length?purchase.join(", ")+" için doğrulanmış canlı fiyat alınamadı; pozisyon alış maliyetiyle geçici değerleniyor.":
      (stale.length?stale.join(", ")+" için canlı fiyat alınamadı; son başarılı "+stale.map(s=>quoteData.quoteStatusBySymbol?.[s]?.provider||"kaynak")+" fiyatı geçici kullanılıyor.":
      (fallback.length?"Canlı fiyatı alınamayan "+fallback.join(", ")+" için "+
      (x.fallbackQuoteDate||"son kayıt")+" tarihli kapanış kullanıldı.":
