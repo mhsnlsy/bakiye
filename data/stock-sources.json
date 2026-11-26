@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "provider": "OYAK Yatırım + Midas",
+  "provider": "OYAK Yatırım + ALTINS1 multi-source",
   "stocks": {
     "TAVHL": "https://www.oyakyatirim.com.tr/hisse-detay/TAVHL",
     "KARSN": "https://www.oyakyatirim.com.tr/hisse-detay/KARSN",
@@ -11,7 +11,7 @@
     "ALTINS1": "https://www.getmidas.com/canli-borsa/altins1-hisse/"
   },
   "providers": {
-    "ALTINS1": "Midas"
+    "ALTINS1": "Midas primary; Mynet Finans, Paratic and Döviz.com backups"
   },
   "fallbacks": {
     "ALTINS1": [
@@ -21,5 +21,12 @@
       "https://piyasa.paratic.com/sertifikalar/altins1/",
       "https://borsa.doviz.com/hisseler/altins1-darphane-altin-sertifikasi"
     ]
+  },
+  "validation": {
+    "ALTINS1": {
+      "minimumPrice": 1,
+      "maximumPrice": 1000,
+      "currency": "TRY"
+    }
   }
 }
