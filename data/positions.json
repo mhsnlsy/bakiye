@@ -65,11 +65,24 @@
     "type": "stock",
     "qty": 88,
     "avgCost": 177.99272727272725,
-    "realCost": 203.7098,
-    "tlrefCostAdded": 25.7171,
+    "realCost": 202.3258,
+    "tlrefCostAdded": 24.3331,
     "realCostUpdatedAt": "2026-11-26",
-    "dailyTlrefCostAdded": 0.1716,
-    "dailyTlrefCostUpdatedAt": "2026-11-26"
+    "dailyTlrefCostAdded": 0.1704,
+    "dailyTlrefCostUpdatedAt": "2026-11-26",
+    "lots": [
+      {
+        "qty": 83,
+        "cost": 177.92,
+        "realCost": 203.5382,
+        "realCostDate": "2026-11-25"
+      },
+      {
+        "qty": 5,
+        "cost": 179.2,
+        "date": "2026-11-25"
+      }
+    ]
   },
   {
     "symbol": "ALTINS1",

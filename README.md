@@ -27,3 +27,14 @@ Sayfa, verilen Google Sheets CSV dışa aktarma adresini açılışta ve 5 dakik
 
 ## Gizlilik
 GitHub deposu herkese açık olduğu için bu sayfaya ve `data/*.json` dosyalarına yazılan bakiye tutarları da herkese açıktır. Özel finansal bilgiler içeren kullanım için erişimi kısıtlı bir barındırma ve kimlik doğrulama katmanı gerekir.
+
+## Reel maliyet ve lotlar
+`scripts/update_real_cost.py` her pozisyonun reel maliyetini günlük net TLREF (brüt × (1 − %17,5 stopaj) / 365) ile bileşikler; her gün için o günün yayımlanmış TLREF oranı kullanılır. Farklı tarihlerde alım yapılan pozisyonlarda `data/positions.json` içinde `lots` listesi tutun:
+
+```json
+"lots": [
+  {"qty": 83, "cost": 177.92, "realCost": 203.5382, "realCostDate": "2026-11-25"},
+  {"qty": 5, "cost": 179.20, "date": "2026-11-25"}
+]
+```
+Yeni alım yalnızca kendi alım tarihinden itibaren TLREF maliyeti biriktirir; `qty`, `avgCost`, `realCost` lotlardan her çalışmada yeniden türetilir. Lot tanımlamadan `qty`/`avgCost`'u elle harmanlamak, yeni hisselere eski hisselerin birikmiş maliyetini taşır.
