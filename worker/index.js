@@ -80,63 +80,91 @@ async function get(u,retries=2,referer="https://www.oyakyatirim.com.tr/"){const 
 async function read(env,k,path){let x=await env.BAKIYE_DATA.get(k);if(x){const s=await x.text();return s?JSON.parse(s):null}let r=await env.ASSETS.fetch(new Request("https://assets.local"+path));return r.ok?await r.json():null}
 async function put(env,k,v){await env.BAKIYE_DATA.put(k,JSON.stringify(v,null,2))}
 
-async function getMidasPage(){
- const urls=[
-  MIDAS_URL,
-  "https://getmidas.com/canli-borsa/altins1-hisse/"
- ];
+function altins1MidasBoardQuote(h){
+ const rows=cells(h),row=rows.find(r=>r.some(x=>x.trim().toUpperCase()==="ALTINS1"));
+ if(row){
+  const i=row.findIndex(x=>x.trim().toUpperCase()==="ALTINS1");
+  const price=num(row[i+1]);
+  if(price!=null&&price>0)return {price,time:row.find(x=>/^\d{2}:\d{2}:\d{2}$/.test(x))||null};
+ }
+ const t=text(h),m=t.match(/\bALTINS1\s*\|?\s*([0-9]+(?:[.,][0-9]+)?)/i);
+ const price=m?num(m[1]):null;
+ return {price:price!=null&&price>0?price:null,time:null};
+}
+function altins1MynetQuote(h){
+ const t=text(h);
+ for(const re of [
+  /Son\s+İşlem\s+Fiyatı\s*[:：]?\s*([0-9]+(?:[.,][0-9]+)?)/i,
+  /Son\s+Fiyat\s*[:：]?\s*([0-9]+(?:[.,][0-9]+)?)/i
+ ]){
+  const m=t.match(re),price=m?num(m[1]):null;
+  if(price!=null&&price>0)return {price,time:(t.match(/Son:\s*[^0-9]{0,40}(\d{2}:\d{2})/i)||[])[1]||null};
+ }
+ const q=stockQuote(h,"ALTINS1");
+ return q.price!=null&&q.price>0?q:{price:null,time:null};
+}
+function altins1ParaticQuote(h){
+ const t=text(h);
+ const m=t.match(/([0-9]+(?:[.,][0-9]+)?)\s+Ö\.?\s*Kapanış/i);
+ const price=m?num(m[1]):null;
+ if(price!=null&&price>0)return {price,time:(t.match(/(\d{2}:\d{2}:\d{2})/)||[])[1]||null};
+ const q=stockQuote(h,"ALTINS1");
+ return q.price!=null&&q.price>0?q:{price:null,time:null};
+}
+function altins1DovizQuote(h){
+ const t=text(h);
+ const m=t.match(/\bSon\s*\(\s*(\d{2}:\d{2}(?::\d{2})?)\s*\)\s*([0-9]+(?:[.,][0-9]+)?)/i);
+ const price=m?num(m[2]):null;
+ if(price!=null&&price>0)return {price,time:m[1]};
+ const q=stockQuote(h,"ALTINS1");
+ return q.price!=null&&q.price>0?q:{price:null,time:null};
+}
+async function getAltins1Page(url,referer,timeoutMs=5000,plain=false){
  const headers={
-  "User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-  "Accept":"text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+  "User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+  "Accept":plain?"text/plain":"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
   "Accept-Language":"tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7",
-  "Cache-Control":"max-age=0",
-  "Upgrade-Insecure-Requests":"1",
-  "Referer":"https://www.getmidas.com/canli-borsa/"
+  "Cache-Control":"no-cache",
+  "Pragma":"no-cache",
+  "Referer":referer
  };
- // Midas blocks direct Cloudflare Worker requests with HTTP 403 in some regions.
- // The reader fetches the same Midas detail URL and returns its page text; we
- // still extract only the adjacent "Güncel Fiyat" value from that exact page.
- const readers=[
-  "https://r.jina.ai/http://www.getmidas.com/canli-borsa/altins1-hisse/",
-  "https://r.jina.ai/https://www.getmidas.com/canli-borsa/altins1-hisse/"
+ const response=await fetch(url,{
+  headers,redirect:"follow",
+  cf:{cacheTtl:0,cacheEverything:false},
+  signal:AbortSignal.timeout(timeoutMs)
+ });
+ if(!response.ok)throw new Error(url+" HTTP "+response.status);
+ return await response.text();
+}
+async function getAltins1Quote(){
+ const sources=[
+  {provider:"Midas",url:MIDAS_URL,referer:"https://www.getmidas.com/canli-borsa/",timeout:5000,parse:h=>midasQuote(h,"ALTINS1")},
+  {provider:"Midas Reader",url:"https://r.jina.ai/http://www.getmidas.com/canli-borsa/altins1-hisse/",referer:"https://www.getmidas.com/",timeout:6500,plain:true,parse:h=>midasQuote(h,"ALTINS1")},
+  {provider:"Midas Piyasa Listesi",url:"https://www.getmidas.com/canli-borsa/",referer:"https://www.getmidas.com/",timeout:5000,parse:altins1MidasBoardQuote},
+  {provider:"Mynet Finans",url:"https://finans.mynet.com/borsa/hisseler/altins1-darphane-altin-sertifikasi/",referer:"https://finans.mynet.com/",timeout:5000,parse:altins1MynetQuote},
+  {provider:"Paratic",url:"https://piyasa.paratic.com/sertifikalar/altins1/",referer:"https://piyasa.paratic.com/",timeout:5000,parse:altins1ParaticQuote},
+  {provider:"Döviz.com",url:"https://borsa.doviz.com/hisseler/altins1-darphane-altin-sertifikasi",referer:"https://borsa.doviz.com/",timeout:5000,parse:altins1DovizQuote}
  ];
  const failures=[];
- // A route only counts when the body really holds the "Güncel Fiyat" box and a price
- // parses out of it; an HTTP 200 error/consent page must fall through to the next route.
- const usable=body=>{try{const p=midasQuote(body,"ALTINS1");return p.price!=null&&p.price>0}catch(_){return false}};
- for(let round=0;round<2;round++){
-  if(round)await new Promise(r=>setTimeout(r,1500));
-  if(round===0)for(const url of urls){
-   try{
-    const response=await fetch(url,{headers,redirect:"follow",signal:AbortSignal.timeout(6000)});
-    if(!response.ok){failures.push(url+" HTTP "+response.status);continue}
-    const body=await response.text();
-    if(usable(body))return body;
-    failures.push(url+" no price in page");
-   }catch(error){failures.push(url+" "+String(error?.message||error))}
-  }
-  for(const readerUrl of readers){
-   try{
-    const response=await fetch(readerUrl,{
-     headers:{"Accept":"text/plain","X-Return-Format":"text","X-No-Cache":"true","User-Agent":"BakiyeQuoteReader/1.0"},
-     redirect:"follow",
-     signal:AbortSignal.timeout(12000)
-    });
-    if(!response.ok){failures.push("reader HTTP "+response.status);continue}
-    const body=await response.text();
-    if(usable(body))return body;
-    failures.push("reader "+readerUrl.slice(18,24)+" no price in page");
-   }catch(error){failures.push("reader "+String(error?.message||error))}
+ for(const source of sources){
+  try{
+   const body=await getAltins1Page(source.url,source.referer,source.timeout,!!source.plain);
+   const parsed=source.parse(body);
+   if(Number.isFinite(parsed?.price)&&parsed.price>0){
+    return {...parsed,provider:source.provider,sourceUrl:source.url};
+   }
+   failures.push(source.provider+": sayfada doğrulanabilir fiyat alanı bulunamadı");
+  }catch(error){
+   failures.push(source.provider+": "+String(error?.message||error));
   }
  }
- throw new Error("Midas ALTINS1 page unavailable: "+failures.join(" | "));
+ throw new Error("ALTINS1 fiyat kaynaklarının tamamı başarısız: "+failures.join(" | ").slice(0,1400));
 }
-const MIDAS_MAX_AGE_MS=150000;
-// ALTINS1 must always be a fresh Midas quote: refresh whenever it is not fresh or is older than
-// one cron period, but not more often than every 15 s while Midas is unreachable.
-function midasNeedsRefresh(c){
+const ALTINS1_MAX_AGE_MS=150000;
+// Re-query ALTINS1 when no approved source has supplied a fresh quote or its quote is older than one cron cycle.
+function altins1NeedsRefresh(c){
  const st=c?.quoteStatusBySymbol?.ALTINS1,fetched=Date.parse(st?.fetchedAt||"");
- const stale=st?.status!=="fresh"||!Number.isFinite(fetched)||Date.now()-fetched>MIDAS_MAX_AGE_MS;
+ const stale=st?.status!=="fresh"||!Number.isFinite(fetched)||Date.now()-fetched>ALTINS1_MAX_AGE_MS;
  const lastTry=Date.parse(c?.lastAttempt||"");
  return stale&&(!Number.isFinite(lastTry)||Date.now()-lastTry>=15000);
 }
@@ -160,7 +188,7 @@ async function liveQuotes(env){
  const missing=[],errors=[],now=new Date().toISOString();
  const results=await Promise.allSettled(STOCKS.map(async s=>{
    if(!pages[s])throw new Error("Fiyat kaynağı URL eksik");
-   if(s==="ALTINS1")return await getMidasPage();
+   if(s==="ALTINS1")return await getAltins1Quote();
    const urls=[pages[s],pages[s].replace("https://www.oyakyatirim.com.tr/","https://oyakyatirim.com.tr/")];
    let lastErr;for(const u of urls){try{return await get(u)}catch(e){lastErr=e}}
    throw lastErr||new Error("OYAK isteği başarısız")
@@ -168,16 +196,21 @@ async function liveQuotes(env){
  let fulfilled=0;
  for(let i=0;i<STOCKS.length;i++){
    const s=STOCKS[i],r=results[i];
-   let price=null,quoteTime=null,error=null;
-   if(r.status==="fulfilled"){const parsed=s==="ALTINS1"?midasQuote(r.value,s):stockQuote(r.value,SOURCE_SYMBOL[s]||s);price=parsed.price;quoteTime=parsed.time;if(price==null||price<=0)error=parsed.error||(s==="ALTINS1"?"Midas Güncel Fiyat kutusu ayrıştırılamadı":"OYAK fiyatı ayrıştırılamadı");}
-   else error=String(r.reason?.message||r.reason||(s==="ALTINS1"?"Midas":"OYAK")+" isteği başarısız");
+   let price=null,quoteTime=null,error=null,provider=s==="ALTINS1"?"ALTINS1 fiyat kaynakları":"OYAK Yatırım",sourceUrl=pages[s]||null;
+   if(r.status==="fulfilled"){
+     const parsed=s==="ALTINS1"?r.value:stockQuote(r.value,SOURCE_SYMBOL[s]||s);
+     price=parsed.price;quoteTime=parsed.time;
+     if(s==="ALTINS1"){provider=parsed.provider;sourceUrl=parsed.sourceUrl}
+     if(price==null||price<=0)error=parsed.error||(s==="ALTINS1"?"ALTINS1 kaynaklarından fiyat ayrıştırılamadı":"OYAK fiyatı ayrıştırılamadı");
+   }else error=String(r.reason?.message||r.reason||(s==="ALTINS1"?"ALTINS1":"OYAK")+" isteği başarısız");
    if(price!=null&&price>0){
      q[s]=price;fulfilled++;if(quoteTime)quoteTimes[s]=quoteTime;quoteFetchedAt[s]=now;
-     quoteStatusBySymbol[s]={status:"fresh",provider:s==="ALTINS1"?"Midas":"OYAK Yatırım",fetchedAt:now,error:null};
+     quoteStatusBySymbol[s]={status:"fresh",provider,fetchedAt:now,sourceUrl,error:null};
    }else{
-     missing.push(s);errors.push((s==="ALTINS1"?"Midas ":"OYAK ")+s+": "+error);
+     missing.push(s);errors.push((s==="ALTINS1"?"ALTINS1 ":"OYAK ")+s+": "+error);
      const hasOyakPrice=oldIsOyak&&Number.isFinite(Number(q[s]))&&Number(q[s])>0;
-     quoteStatusBySymbol[s]={status:hasOyakPrice?"stale":"unavailable",provider:s==="ALTINS1"?"Midas":"OYAK Yatırım",fetchedAt:quoteFetchedAt[s]||null,error};
+     const previousStatus=quoteStatusBySymbol[s]||{};
+     quoteStatusBySymbol[s]={status:hasOyakPrice?"stale":"unavailable",provider:previousStatus.provider||provider,sourceUrl:previousStatus.sourceUrl||sourceUrl,fetchedAt:quoteFetchedAt[s]||null,error};
    }
  }
  const fr=await Promise.allSettled([get(FX),get(GOLD_URL,2,"https://altin.doviz.com/")]);
@@ -204,7 +237,7 @@ async function liveQuotes(env){
  const lastComplete=allFresh?now:(oldIsOyak?(old.lastSuccessfulRefresh||old.lastRefresh||null):null);
  const newestFetch=Object.values(quoteFetchedAt).filter(x=>x&&Number.isFinite(Date.parse(x))).sort().at(-1)||null;
  const fxMissing=FXC.filter(c=>!Number.isFinite(Number(f[c+"TRY"]))||Number(f[c+"TRY"])<=0);
- const status={oyak:STOCKS.filter(s=>s!=="ALTINS1").every(s=>quoteStatusBySymbol[s]?.status==="fresh")?"fulfilled":(STOCKS.some(s=>s!=="ALTINS1"&&quoteStatusBySymbol[s]?.status==="fresh")?"partial":"failed"),midas:quoteStatusBySymbol.ALTINS1?.status||"unavailable",prices:allFresh?"fulfilled":(fulfilled>0?"partial":"failed"),doviz:fxStatus,refreshMethod:"Cloudflare Worker Cron · every 2 minutes"};
+ const status={oyak:STOCKS.filter(s=>s!=="ALTINS1").every(s=>quoteStatusBySymbol[s]?.status==="fresh")?"fulfilled":(STOCKS.some(s=>s!=="ALTINS1"&&quoteStatusBySymbol[s]?.status==="fresh")?"partial":"failed"),midas:quoteStatusBySymbol.ALTINS1?.status||"unavailable",altins1:quoteStatusBySymbol.ALTINS1?.status||"unavailable",prices:allFresh?"fulfilled":(fulfilled>0?"partial":"failed"),doviz:fxStatus,refreshMethod:"Cloudflare Worker Cron · every 2 minutes"};
  return {...old,source:"OYAK Yatırım",sourceUrl:"OYAK Yatırım",stockSourceUrls:pages,fxSourceUrl:FX,goldPriceSource:"Döviz.com · Gram Altın satış",goldPriceUrl:GOLD_URL,goldGramTRY,goldPriceTime:goldPriceTime||(oldGoldOk?old.goldPriceTime||null:null),goldPriceFetchedAt:goldPriceFetchedAt||(oldGoldOk?old.goldPriceFetchedAt||null:null),goldPriceStatus,goldPriceError,asOf:allFresh?now.slice(0,10):(oldIsOyak?old.asOf||"":""),lastRefresh:newestFetch||lastComplete,lastSuccessfulRefresh:lastComplete,fxUpdatedAt,fxSourceUsed,lastAttempt:now,quotes:q,quoteTimes,quoteFetchedAt,quoteStatusBySymbol,fx:f,missing:[...missing,...fxMissing],errors,sourceStatus:{...status,gold:goldPriceStatus,staleCount:STOCKS.filter(s=>quoteStatusBySymbol[s]?.status!=="fresh").length}};
 }
 function tlrefCostAddedForPosition(p,tl){const base=Number(p.avgCost)||0,start=p.realCostBaseDate||p.purchaseDate||null,end=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul"}).format(new Date()),history=Array.isArray(tl?.historical)?tl.historical:[];if(!base||!start||!end||!history.length||start>=end)return 0;const byDate=new Map(history.map(x=>[x.date,Number(x.rate)])),firstRate=Number(history[0]?.rate)||0;if(!firstRate)return 0;let value=base,d=new Date(start+"T00:00:00Z");const endMs=Date.parse(end+"T00:00:00Z");while(d.getTime()<endMs){const key=d.toISOString().slice(0,10);let rate=byDate.get(key);if(rate==null){for(let i=history.length-1;i>=0;i--){if(history[i].date<=key){rate=Number(history[i].rate);break}}if(rate==null)rate=firstRate}value*=1+(rate*(1-(Number(tl?.stopaj??.175))))/365;d.setUTCDate(d.getUTCDate()+1)}return Math.max(0,value-base)}
@@ -313,14 +346,15 @@ const snapMoney=x=>Math.round((Number(x)||0)*100)/100;
 const CLOSING_SYMBOLS=["TAVHL","KARSN","THYAO","CGCAM","SISE","ZPLIB.F"];
 // Turkey has no DST (UTC+3). A run belongs to the day whose 18:40 TSİ mark most recently passed.
 function snapshotDayKey(now){return new Date(now.getTime()+TSI_OFFSET_MS-SNAPSHOT_CUTOFF_MS).toISOString().slice(0,10)}
-const midasIsLive=q=>{const st=q?.quoteStatusBySymbol?.ALTINS1,p=Number(q?.quotes?.ALTINS1);return p>0&&st?.status==="fresh"&&st?.provider==="Midas"};
+const ALTINS1_VALID_PROVIDERS=new Set(["Midas","Midas Reader","Midas Piyasa Listesi","Mynet Finans","Paratic","Döviz.com"]);
+const altins1IsLive=q=>{const st=q?.quoteStatusBySymbol?.ALTINS1,p=Number(q?.quotes?.ALTINS1);return p>0&&st?.status==="fresh"&&ALTINS1_VALID_PROVIDERS.has(st?.provider)&&!!st?.sourceUrl};
 async function dailySnapshot(env,now=new Date(),getQuotes=liveQuotes){
  const dayKey=snapshotDayKey(now),log=[];
  // 1) fresh quotes; ALTINS1 must be a live Midas price, so retry a few times before giving up on it.
  let quotes=null;
  for(let attempt=1;attempt<=3;attempt++){
   try{quotes=await getQuotes(env);await put(env,"quotes.json",quotes)}catch(e){log.push("quotes attempt "+attempt+": "+String(e?.message||e))}
-  if(quotes&&midasIsLive(quotes))break;
+  if(quotes&&altins1IsLive(quotes))break;
   if(attempt<3)await new Promise(r=>setTimeout(r,10000));
  }
  if(!quotes)throw new Error("Snapshot aborted: quotes unavailable ("+log.join("; ")+")");
@@ -337,13 +371,13 @@ async function dailySnapshot(env,now=new Date(),getQuotes=liveQuotes){
  const prices=quotes.quotes||{};
  const missingClose=CLOSING_SYMBOLS.filter(s=>!(Number(prices[s])>0));
  if(missingClose.length)throw new Error("Missing closing prices: "+missingClose.join(","));
- const altinsLive=midasIsLive(quotes);
+ const altinsLive=altins1IsLive(quotes);
  const archive=closing0&&Array.isArray(closing0.entries)?closing0:{version:1,retentionDays:CLOSING_RETENTION_DAYS,updatedAt:null,entries:[]};
  const existingEntry=archive.entries.find(e=>e.date===dayKey);
  const upgrade=!!existingEntry&&existingEntry.prices?.ALTINS1==null&&altinsLive;
  if(!existingEntry||upgrade){
   const entry={date:dayKey,capturedAt:now.toISOString().replace(/\.\d{3}Z$/,"Z"),capturedBy:"worker-cron",source:quotes.source||"OYAK Yatırım",sourceUrl:quotes.sourceUrl||"",stockSourceUrls:quotes.stockSourceUrls||{},
-   prices:{...Object.fromEntries(CLOSING_SYMBOLS.map(s=>[s,Number(prices[s])])),ALTINS1:altinsLive?Number(prices.ALTINS1):null}};
+   prices:{...Object.fromEntries(CLOSING_SYMBOLS.map(s=>[s,Number(prices[s])])),ALTINS1:altinsLive?Number(prices.ALTINS1):null},altins1Provider:altinsLive?quotes.quoteStatusBySymbol.ALTINS1.provider:null,altins1SourceUrl:altinsLive?quotes.quoteStatusBySymbol.ALTINS1.sourceUrl:null};
   const entries=[...archive.entries.filter(e=>e.date!==dayKey),entry].sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-CLOSING_RETENTION_DAYS);
   await put(env,"history/stock-closing.json",{version:1,retentionDays:CLOSING_RETENTION_DAYS,updatedAt:now.toISOString().replace(/\.\d{3}Z$/,"Z"),entries});
   result.closing=upgrade?"upgraded":"saved";
@@ -385,9 +419,9 @@ export default{async fetch(req,env,ctx){if(req.method==="OPTIONS")return new Res
  const cached=await read(env,"quotes.json","/data/quotes.json");
  const age=cached?.lastAttempt?Date.now()-Date.parse(cached.lastAttempt):Infinity;
  const goldNeedsRefresh=cached?.goldPriceSource!=="Döviz.com · Gram Altın satış";
- if(u.searchParams.has("force")||age>=90000||goldNeedsRefresh||midasNeedsRefresh(cached)){
+ if(u.searchParams.has("force")||age>=90000||goldNeedsRefresh||altins1NeedsRefresh(cached)){
    try{const fresh=await liveQuotes(env);ctx.waitUntil(put(env,"quotes.json",fresh).catch(()=>{}));return out(fresh)}
    catch(e){return out(cached||{source:"OYAK Yatırım",sourceUrl:"OYAK Yatırım",quotes:{},fx:{},quoteTimes:{},quoteFetchedAt:{},quoteStatusBySymbol:{},lastRefresh:null,lastAttempt:null,missing:STOCKS,errors:["OYAK verisi henüz alınmadı"],sourceStatus:{oyak:"unavailable",refreshMethod:"Cloudflare Worker · 2 dakika"}})}
  }
  return cached?out(cached):out({source:"OYAK Yatırım",sourceUrl:"OYAK Yatırım",quotes:{},fx:{},quoteTimes:{},quoteFetchedAt:{},quoteStatusBySymbol:{},lastRefresh:null,lastAttempt:null,missing:STOCKS,errors:["İlk OYAK verisi henüz alınmadı"],sourceStatus:{oyak:"unavailable",refreshMethod:"Cloudflare Worker · 2 dakika"}},200)
-}if(u.pathname==="/api/tlref"){try{return out(await tlref(env,ctx))}catch(e){const v=await read(env,"tlref.json","/data/tlref.json");return v?out({...v,sourceStatus:{refreshMethod:"R2 fallback",liveError:String(e?.message||e)}}):out({error:"tlref_not_ready",message:String(e?.message||e)},503)}}if(u.pathname==="/api/balance"){const v=await read(env,"balance.json","/data/balance.json");return v?out(v):out({error:"balance_not_ready"},503)}if(u.pathname==="/api/positions"){const v=await read(env,"positions.json","/data/positions.json");return v?out(v):out({error:"positions_not_ready"},503)}if(u.pathname==="/api/history"){const v=await read(env,"history.json","/data/history.json");return v?out(v):out({error:"history_not_ready"},503)}if(u.pathname==="/api/dashboard"){let [balance,quotes,positions,history,tlref,closingHistory]=await Promise.all([read(env,"balance.json","/data/balance.json"),read(env,"quotes.json","/data/quotes.json"),read(env,"positions.json","/data/positions.json"),read(env,"history.json","/data/history.json"),read(env,"tlref.json","/data/tlref.json"),read(env,"history/stock-closing.json","/data/history/stock-closing.json")]);if(!Array.isArray(positions)||!positions.length)return out({error:"dashboard_positions_not_ready"},503);if(midasNeedsRefresh(quotes)){try{quotes=await refreshQuotesNow(env,ctx,25000)}catch(e){console.error("Dashboard quote refresh:",e?.message||e)}}const data={asOf:new Date().toISOString(),balance:balance||{},quotes:quotes||{quotes:{},fx:{}},positions,history:history||{snapshots:[]},tlref:tlref||{},closingHistory:closingHistory||{entries:[]}};data.summary=portfolioSummary(data.balance,data.quotes,data.positions,data.closingHistory);return out(data)}if(u.pathname==="/api/closing-history"){const v=await read(env,"history/stock-closing.json","/data/history/stock-closing.json");return v?out(v):out({version:1,retentionDays:30,entries:[]})}if(u.pathname==="/api/health")return out({ok:true,service:"bakiye",time:new Date().toISOString()});const mount="/bakiye";if(u.pathname===mount||u.pathname.startsWith(mount+"/")){const assetPath=u.pathname.slice(mount.length)||"/",assetUrl=new URL(req.url);assetUrl.pathname=assetPath;const assetReq=new Request(assetUrl,req),asset=await env.ASSETS.fetch(assetReq);if(assetPath==="/"||assetPath==="/index.html"){const headers=new Headers(asset.headers);headers.set("cache-control","no-store, no-cache, must-revalidate");headers.set("pragma","no-cache");headers.set("expires","0");return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers})}return asset}const asset=await env.ASSETS.fetch(req);if(u.pathname==="/"||u.pathname==="/index.html"){const headers=new Headers(asset.headers);headers.set("cache-control","no-store, no-cache, must-revalidate");headers.set("pragma","no-cache");headers.set("expires","0");return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers})}return asset},async scheduled(event,env,ctx){if(SNAPSHOT_CRONS.includes(event.cron)){ctx.waitUntil(dailySnapshot(env).then(r=>console.log("Daily snapshot",JSON.stringify(r))).catch(e=>console.error("Daily snapshot failed:",e?.message||e)));return}ctx.waitUntil((async()=>{try{const v=await liveQuotes(env);await put(env,"quotes.json",v);try{await tlref(env,ctx)}catch(e){console.error("TLREF cron:",e?.message||e)}console.log("OYAK cron refresh",JSON.stringify({attempt:v.lastAttempt,lastSuccess:v.lastRefresh,status:v.sourceStatus,missing:v.missing,errors:v.errors}))}catch(e){console.error("OYAK cron refresh failed:",e?.message||e)}})())}};
+}if(u.pathname==="/api/tlref"){try{return out(await tlref(env,ctx))}catch(e){const v=await read(env,"tlref.json","/data/tlref.json");return v?out({...v,sourceStatus:{refreshMethod:"R2 fallback",liveError:String(e?.message||e)}}):out({error:"tlref_not_ready",message:String(e?.message||e)},503)}}if(u.pathname==="/api/balance"){const v=await read(env,"balance.json","/data/balance.json");return v?out(v):out({error:"balance_not_ready"},503)}if(u.pathname==="/api/positions"){const v=await read(env,"positions.json","/data/positions.json");return v?out(v):out({error:"positions_not_ready"},503)}if(u.pathname==="/api/history"){const v=await read(env,"history.json","/data/history.json");return v?out(v):out({error:"history_not_ready"},503)}if(u.pathname==="/api/dashboard"){let [balance,quotes,positions,history,tlref,closingHistory]=await Promise.all([read(env,"balance.json","/data/balance.json"),read(env,"quotes.json","/data/quotes.json"),read(env,"positions.json","/data/positions.json"),read(env,"history.json","/data/history.json"),read(env,"tlref.json","/data/tlref.json"),read(env,"history/stock-closing.json","/data/history/stock-closing.json")]);if(!Array.isArray(positions)||!positions.length)return out({error:"dashboard_positions_not_ready"},503);if(altins1NeedsRefresh(quotes)){try{quotes=await refreshQuotesNow(env,ctx,25000)}catch(e){console.error("Dashboard quote refresh:",e?.message||e)}}const data={asOf:new Date().toISOString(),balance:balance||{},quotes:quotes||{quotes:{},fx:{}},positions,history:history||{snapshots:[]},tlref:tlref||{},closingHistory:closingHistory||{entries:[]}};data.summary=portfolioSummary(data.balance,data.quotes,data.positions,data.closingHistory);return out(data)}if(u.pathname==="/api/closing-history"){const v=await read(env,"history/stock-closing.json","/data/history/stock-closing.json");return v?out(v):out({version:1,retentionDays:30,entries:[]})}if(u.pathname==="/api/health")return out({ok:true,service:"bakiye",time:new Date().toISOString()});const mount="/bakiye";if(u.pathname===mount||u.pathname.startsWith(mount+"/")){const assetPath=u.pathname.slice(mount.length)||"/",assetUrl=new URL(req.url);assetUrl.pathname=assetPath;const assetReq=new Request(assetUrl,req),asset=await env.ASSETS.fetch(assetReq);if(assetPath==="/"||assetPath==="/index.html"){const headers=new Headers(asset.headers);headers.set("cache-control","no-store, no-cache, must-revalidate");headers.set("pragma","no-cache");headers.set("expires","0");return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers})}return asset}const asset=await env.ASSETS.fetch(req);if(u.pathname==="/"||u.pathname==="/index.html"){const headers=new Headers(asset.headers);headers.set("cache-control","no-store, no-cache, must-revalidate");headers.set("pragma","no-cache");headers.set("expires","0");return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers})}return asset},async scheduled(event,env,ctx){if(SNAPSHOT_CRONS.includes(event.cron)){ctx.waitUntil(dailySnapshot(env).then(r=>console.log("Daily snapshot",JSON.stringify(r))).catch(e=>console.error("Daily snapshot failed:",e?.message||e)));return}ctx.waitUntil((async()=>{try{const v=await liveQuotes(env);await put(env,"quotes.json",v);try{await tlref(env,ctx)}catch(e){console.error("TLREF cron:",e?.message||e)}console.log("OYAK cron refresh",JSON.stringify({attempt:v.lastAttempt,lastSuccess:v.lastRefresh,status:v.sourceStatus,missing:v.missing,errors:v.errors}))}catch(e){console.error("OYAK cron refresh failed:",e?.message||e)}})())}};
