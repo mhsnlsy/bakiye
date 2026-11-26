@@ -143,8 +143,8 @@ jobs:
             error: data.quoteStatusBySymbol?.ALTINS1?.error,
             relatedErrors: (data.errors || []).filter(x => /ALTINS1|Midas/i.test(x))
           };
-          console.log("ALTINS1 primary/fallback market-price check:", JSON.stringify(details));
-          if (!Number.isFinite(altins1) || altins1 <= 0 || status !== "fresh" || !allowedProviders.includes(provider) || !sourceUrl) {
+          console.log("ALTINS1 validated primary/fallback quote check (1–1,000 TL):", JSON.stringify(details));
+          if (!Number.isFinite(altins1) || altins1 < 1 || altins1 > 1000 || status !== "fresh" || !allowedProviders.includes(provider) || !sourceUrl) {
             throw new Error("ALTINS1 market quote unavailable from all approved providers; purchase-cost fallback must not be archived.");
           }
           NODE
