@@ -143,13 +143,13 @@ body[data-app-ready="true"] #initialLoadScreen{display:none}
 
 <section class="hero">
  <div class="heroTop"><div class="heroLabel">TOPLAM VARLIK</div><span class="pill" id="asOfLabel">Değerleme —</span></div>
- <div class="heroTotal" id="grandTotal">₺457.941,36</div>
+ <div class="heroTotal" id="grandTotal">—</div>
  <div class="small" id="valuationStatus" aria-live="polite"></div>
  <div class="small" id="valuationStatus" aria-live="polite"></div>
  <div class="heroBottom">
-  <div>Planlı aylık ödemeler<strong id="obligationHero">₺54.000,00</strong></div>
-  <div>Ödemeler sonrası<strong id="netTotal">₺403.941,36</strong></div>
-  <div>Reel portföy K/Z<strong id="heroRealPnL">-₺13.103,17</strong></div>
+  <div>Bu ay kalan ödemeler<strong id="obligationHero">—</strong></div>
+  <div>Ödemeler sonrası<strong id="netTotal">—</strong></div>
+  <div>Reel portföy K/Z<strong id="heroRealPnL">—</strong></div>
   <div>Toplam pozisyon<strong id="positionCount">1.886 lot</strong></div>
  </div>
 </section>
@@ -160,18 +160,18 @@ body[data-app-ready="true"] #initialLoadScreen{display:none}
     <span id="totalCheckStatus">Hesaplanıyor…</span>
   </div>
   <div class="totalCheckSum">
-    <span>Kalemlerin toplamı</span><strong id="checkSum">₺0,00</strong>
+    <span>Kalemlerin toplamı</span><strong id="checkSum">—</strong>
   </div>
 </section>
 
 <div class="grid" id="assetCards">
- <article class="card"><div class="cardhead"><span class="cardlabel">Borsa yatırımları</span><span class="cardicon">↗</span></div><div class="cardvalue" id="stocksValue">₺68.080,69</div><div class="cardfoot" id="stocksSub">6 borsa pozisyonu</div></article>
- <article class="card" id="fundsCard" style="display:none"><div class="cardhead"><span class="cardlabel">Yatırım fonları</span><span class="cardicon">◈</span></div><div class="cardvalue" id="fundsValue">₺0,00</div><div class="cardfoot">Midas portföyündeki fon pozisyonları</div></article>
- <article class="card"><div class="cardhead"><span class="cardlabel">Banka & TL bakiyeleri</span><span class="cardicon">₺</span></div><div class="cardvalue" id="tryValue">₺138.000,00</div><div class="cardfoot">N Kolay · Enpara · Midas · Nakit</div></article>
+ <article class="card"><div class="cardhead"><span class="cardlabel">Borsa yatırımları</span><span class="cardicon">↗</span></div><div class="cardvalue" id="stocksValue">—</div><div class="cardfoot" id="stocksSub">—</div></article>
+ <article class="card" id="fundsCard" style="display:none"><div class="cardhead"><span class="cardlabel">Yatırım fonları</span><span class="cardicon">◈</span></div><div class="cardvalue" id="fundsValue">—</div><div class="cardfoot">Midas portföyündeki fon pozisyonları</div></article>
+ <article class="card"><div class="cardhead"><span class="cardlabel">Banka & TL bakiyeleri</span><span class="cardicon">₺</span></div><div class="cardvalue" id="tryValue">—</div><div class="cardfoot">N Kolay · Enpara · Midas · Nakit</div></article>
  <article class="card"><div class="cardhead"><span class="cardlabel">BNC · Banka döviz</span><span class="cardicon">＄</span></div><div class="cardvalue" id="bncValue">—</div><div class="cardfoot" id="bncSub">USD</div><div class="fxCalc" id="bncCalc">Canlı kurla hesaplanıyor</div></article>
- <article class="card"><div class="cardhead"><span class="cardlabel">Nakit Döviz</span><span class="cardicon">＄</span></div><div class="cardvalue" id="cashFxValue">₺104.712,95</div><div class="cardfoot" id="cashFxSub">USD · EUR · GBP</div><div class="fxCalc" id="cashFxCalc">Güncel alış kurlarıyla hesaplanıyor</div></article><article class="card"><div class="cardhead"><span class="cardlabel">Banka Döviz</span><span class="cardicon">€</span></div><div class="cardvalue" id="bankFxValue">₺136.577,23</div><div class="cardfoot" id="bankFxSub">EUR</div><div class="fxCalc" id="bankFxCalc">Güncel alış kuruyla hesaplanıyor</div></article>
- <article class="card"><div class="cardhead"><span class="cardlabel">Altın toplamı</span><span class="cardicon">◇</span></div><div class="cardvalue goldtext" id="goldValue">₺10.504,23</div><div class="cardfoot" id="goldSub">1,70 g · Gram Altın</div><div class="fxCalc" id="goldUnitCalc">Gram fiyatı yükleniyor</div></article>
- <article class="card"><div class="cardhead"><span class="cardlabel">Tahmini alacaklar</span><span class="cardicon">＋</span></div><div class="cardvalue" id="receivableValue">₺0,00</div><div class="cardfoot">Henüz tahsil edilmemiş tutarlar</div></article>
+ <article class="card"><div class="cardhead"><span class="cardlabel">Nakit Döviz</span><span class="cardicon">＄</span></div><div class="cardvalue" id="cashFxValue">—</div><div class="cardfoot" id="cashFxSub">USD · EUR · GBP</div><div class="fxCalc" id="cashFxCalc">Güncel alış kurlarıyla hesaplanıyor</div></article><article class="card"><div class="cardhead"><span class="cardlabel">Banka Döviz</span><span class="cardicon">€</span></div><div class="cardvalue" id="bankFxValue">—</div><div class="cardfoot" id="bankFxSub">EUR</div><div class="fxCalc" id="bankFxCalc">Güncel alış kuruyla hesaplanıyor</div></article>
+ <article class="card"><div class="cardhead"><span class="cardlabel">Altın toplamı</span><span class="cardicon">◇</span></div><div class="cardvalue goldtext" id="goldValue">—</div><div class="cardfoot" id="goldSub">1,70 g · Gram Altın</div><div class="fxCalc" id="goldUnitCalc">Gram fiyatı yükleniyor</div></article>
+ <article class="card"><div class="cardhead"><span class="cardlabel">Tahmini alacaklar</span><span class="cardicon">＋</span></div><div class="cardvalue" id="receivableValue">—</div><div class="cardfoot">Henüz tahsil edilmemiş tutarlar</div></article>
 </div>
 
 <section class="section">
@@ -181,20 +181,20 @@ body[data-app-ready="true"] #initialLoadScreen{display:none}
 </div></div>
  <div class="quoteFreshness" id="quoteFreshness"><div><strong>Canlı piyasa fiyatları</strong><span class="quoteAge" id="quoteFreshnessAge"> · Alınma zamanı: —</span></div><div id="quoteFreshnessStatus">Veri zamanı bekleniyor</div></div>
  <div class="mobilePortfolioHeader"><span>Varlık</span><span>Adet</span><span>Son fiyat</span></div>
- <div class="tablewrap portfolioDesktopTable"><table><thead><tr><th>Varlık</th><th>Adet</th><th>Ort. maliyet</th><th>Reel maliyet</th><th>Son fiyat</th><th>Piyasa değeri</th><th id="pnlHeader">Nominal K/Z</th><th id="pnlPctHeader">Nominal %</th><th>Reel K/Z</th><th>Reel %</th></tr></thead><tbody id="positionsBody"><tr><td><span class="ticker">TAVHL</span><span class="subline">TAV Havalimanları · Hisse</span></td><td>14</td><td>₺246,52</td><td>₺322,62</td><td>₺304,00</td><td>₺4.256,00</td><td class="good">₺804,72</td><td class="good">23,30%</td><td class="bad">-₺260,68</td><td class="bad">-6,99%</td></tr><tr><td><span class="ticker">KARSN</span><span class="subline">Karsan Otomotiv · Hisse</span></td><td>888</td><td>₺8,74</td><td>₺9,22</td><td>₺7,92</td><td>₺7.032,96</td><td class="bad">-₺728,16</td><td class="bad">-9,38%</td><td class="bad">-₺1.154,40</td><td class="bad">-12,57%</td></tr><tr><td><span class="ticker">THYAO</span><span class="subline">Türk Hava Yolları · Hisse</span></td><td>65</td><td>₺285,04</td><td>₺344,39</td><td>₺323,50</td><td>₺21.027,50</td><td class="good">₺2.499,90</td><td class="good">13,49%</td><td class="bad">-₺1.357,85</td><td class="bad">-6,08%</td></tr><tr><td><span class="ticker">CGCAM</span><span class="subline">Çağdaş Cam · Hisse</span></td><td>668</td><td>₺26,85</td><td>₺31,01</td><td>₺20,02</td><td>₺13.373,36</td><td class="bad">-₺4.562,44</td><td class="bad">-25,44%</td><td class="bad">-₺7.341,32</td><td class="bad">-23,85%</td></tr><tr><td><span class="ticker">SISE</span><span class="subline">Şişecam · Hisse</span></td><td>168</td><td>₺39,94</td><td>₺42,97</td><td>₺34,84</td><td>₺5.853,12</td><td class="bad">-₺856,80</td><td class="bad">-12,77%</td><td class="bad">-₺1.365,84</td><td class="bad">-23,34%</td></tr><tr><td><span class="ticker">ZPLIB.F</span><span class="subline">ZP Lip · Hisse</span></td><td>83</td><td>₺177,92</td><td>₺201,90</td><td>₺199,25</td><td>₺16.537,75</td><td class="good">₺1.770,39</td><td class="good">11,98%</td><td class="bad">-₺220,05</td><td class="bad">-1,31%</td></tr></tbody><tfoot><tr><td colspan="5">Portföy toplamı</td><td id="portfolioTotal">₺68.080,69</td><td id="portfolioPnL">-₺1.072,39</td><td id="portfolioPnLPct">-1,55%</td><td id="portfolioRealPnL">-₺11.700,04</td><td id="portfolioRealPnLPct">-14,67%</td></tr></tfoot></table></div>
+ <div class="tablewrap portfolioDesktopTable"><table><thead><tr><th>Varlık</th><th>Adet</th><th>Ort. maliyet</th><th>Reel maliyet</th><th>Son fiyat</th><th>Piyasa değeri</th><th id="pnlHeader">Nominal K/Z</th><th id="pnlPctHeader">Nominal %</th><th>Reel K/Z</th><th>Reel %</th></tr></thead><tbody id="positionsBody"><tr><td colspan="11" class="note">Fiyatlar yükleniyor…</td></tr></tbody><tfoot><tr><td colspan="5">Portföy toplamı</td><td id="portfolioTotal">—</td><td id="portfolioPnL">—</td><td id="portfolioPnLPct">—</td><td id="portfolioRealPnL">—</td><td id="portfolioRealPnLPct">—</td></tr></tfoot></table></div>
  <div class="mobilePortfolioCards" id="mobilePortfolioCards" style="display:none"></div>
  <div class="mobilePortfolioTotal">
   <span>Portföy toplamı</span>
-  <strong id="mobilePortfolioTotal">₺68.080,69</strong>
-  <span class="good" id="mobilePortfolioPnL">-₺1.072,39</span>
-  <span class="bad" id="mobilePortfolioRealPnL">-₺11.700,04</span>
+  <strong id="mobilePortfolioTotal">—</strong>
+  <span class="good" id="mobilePortfolioPnL">—</span>
+  <span class="bad" id="mobilePortfolioRealPnL">—</span>
  </div>
  <div class="sourceRow"><span class="state" id="quoteState">OYAK Yatırım + Midas · canlı borsa fiyatları</span><span class="small">Reel K/Z: TLREF referansı, %17,5 stopaj sonrası · Fiyatlar güncellendikçe yeniden hesaplanır.</span></div>
  <div class="benchmarkGrid">
   <div class="metricCard"><span>Canlı döviz kurları</span><strong id="liveFxRates" style="font-size:13px;letter-spacing:0">USD — · EUR — · GBP —</strong><small id="liveFxSub">Döviz.com · güncelleme —</small></div>
   <div class="metricCard"><span>TLREF · son açıklanan</span><strong id="liveTlrefRate">—</strong><small id="liveTlrefSub">Borsa İstanbul · kontrol ediliyor…</small></div>
-  <div class="metricCard"><span>Birikmiş TLREF reel maliyeti</span><strong id="tlrefAdded">₺0,00</strong><small id="tlrefAddedSub">Bugünkü portföy maliyeti farkı</small></div>
-  <div class="metricCard"><span>Son TLREF güncellemesindeki maliyet artışı</span><strong id="dailyRealCostChange">₺0,00</strong><small id="dailyRealCostSub">İlk gün: referans oluşturuldu</small></div>
+  <div class="metricCard"><span>Birikmiş TLREF reel maliyeti</span><strong id="tlrefAdded">—</strong><small id="tlrefAddedSub">Bugünkü portföy maliyeti farkı</small></div>
+  <div class="metricCard"><span>Son TLREF güncellemesindeki maliyet artışı</span><strong id="dailyRealCostChange">—</strong><small id="dailyRealCostSub">İlk gün: referans oluşturuldu</small></div>
 </div>
  <div class="notice" id="priceNotice">Hisse fiyatları OYAK Yatırım ve Midas kaynaklarından alınır. ALTINS1 fiyatı Midas canlı borsa tablosundan izlenir; kaynak ve eski fiyat durumu her pozisyonun yanında gösterilir.</div>
 </section>
@@ -210,17 +210,17 @@ body[data-app-ready="true"] #initialLoadScreen{display:none}
  <div class="sectionhead"><div><h2>Varlık geçmişi</h2><div class="note">16 Kasım 2026'dan itibaren her gün saat 18:40 Türkiye saati snapshotı tutulur. Son 700 günlük snapshot arşivi korunur.</div></div><select class="historySelect" id="historyRange"><option value="30" selected>30 gün</option><option value="90">90 gün</option><option value="365">1 yıl</option><option value="700">700 gün</option></select></div>
  <div class="chartLegend" id="historyLegend"><a href="#history-total" data-series="total" onclick="setHistorySeries('total');return false">Toplam Varlık</a><a href="#history-stocks" data-series="stocks" onclick="setHistorySeries('stocks');return false">Hisseler</a><a href="#history-try" data-series="try" onclick="setHistorySeries('try');return false">Banka TL</a><a href="#history-cashFx" data-series="cashFx" onclick="setHistorySeries('cashFx');return false">Nakit Döviz</a><a href="#history-bankFx" data-series="bankFx" onclick="setHistorySeries('bankFx');return false">Banka Döviz</a></div>
  <div class="historyChart" id="historyChart"><div class="chartEmpty">Geçmiş veri biriktikçe grafik oluşacak.</div></div>
- <div class="chartMeta"><span>18:40 snapshot değişimi: <strong id="historyDailyPct">İlk snapshot</strong></span><span id="historyStart">Başlangıç: 16.11.2026</span><span id="historyEnd">Son kayıt: 16.11.2026</span><span id="weeklyArchiveMeta">Arşiv: 700 gün</span></div>
+ <div class="chartMeta"><span>18:40 snapshot değişimi: <strong id="historyDailyPct">İlk snapshot</strong></span><span id="historyStart">Başlangıç: —</span><span id="historyEnd">Son kayıt: —</span><span id="weeklyArchiveMeta">Arşiv: 700 gün</span></div>
 </section>
 <section class="section">
  <div class="sectionhead"><div><h2>Aylık yükümlülükler</h2><div class="note">Toplam varlıktan ayrı gösterilir; net bakiye hesabında düşülür.</div></div></div>
  <div class="liability">
-  <div class="liabilityItem"><span>Enpara kredi kartı · bu ay ödenen</span><strong id="enparaPaidValue">₺44.000,00</strong></div>
+  <div class="liabilityItem"><span>Enpara kredi kartı · bu ay ödenen</span><strong id="enparaPaidValue">—</strong></div>
   <div class="liabilityItem"><span>Enpara kredi kartı · kalan</span><strong id="enparaRemainingValue">—</strong></div>
-  <div class="liabilityItem"><span>Yapı Kredi kredi kartı · bu ay ödenen</span><strong id="yapiKrediPaidValue">₺0,00</strong></div>
+  <div class="liabilityItem"><span>Yapı Kredi kredi kartı · bu ay ödenen</span><strong id="yapiKrediPaidValue">—</strong></div>
   <div class="liabilityItem"><span>Yapı Kredi kredi kartı · kalan</span><strong id="yapiKrediRemainingValue">—</strong><small class="liabilityDue" id="yapiKrediDueValue">Son ödeme: —</small></div>
-  <div class="liabilityItem"><span>Kira · bu ay ödenen</span><strong id="rentPaidValue">₺14.000,00</strong></div>
-  <div class="liabilityItem"><span>Bu ay toplam ödenen</span><strong id="paidObligationTotal">₺58.000,00</strong></div>
+  <div class="liabilityItem"><span>Kira · bu ay ödenen</span><strong id="rentPaidValue">—</strong></div>
+  <div class="liabilityItem"><span>Bu ay toplam ödenen</span><strong id="paidObligationTotal">—</strong></div>
   <div class="liabilityItem"><span>Şu an kalan</span><strong id="remainingObligationTotal">—</strong></div>
   <div class="liabilityItem"><span>Toplam aylık yükümlülük</span><strong id="obligationTotal">—</strong></div>
  </div></div>
@@ -228,23 +228,13 @@ body[data-app-ready="true"] #initialLoadScreen{display:none}
 
 <footer>
  <div>Bakiye · kişisel varlık takip</div>
- <div id="footerMeta">Son güncelleme: 18.11.2026</div>
+ <div id="footerMeta">Son güncelleme: —</div>
 </footer>
 </main>
 <script>
 function fmt(n){return new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n)||0)}
 function nfmt(n){return new Intl.NumberFormat("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n)||0)}
 function round2(v){return Math.round((Number(v)||0)*100)/100}
-function fxCalcText(id,rates){
- const account=(balanceData.accounts||{})[id]||{};
- const entries=Object.entries(account.currencies||{});
- const parts=entries.map(([code,qty])=>{
-  const amount=Number(qty)||0, rate=Number(rates[code+"TRY"])||0;
-  return amount+" "+code+" × "+rate.toLocaleString("tr-TR",{minimumFractionDigits:4,maximumFractionDigits:4});
- });
- const value=entries.reduce((sum,[code,qty])=>sum+(Number(qty)||0)*(Number(rates[code+"TRY"])||0),0);
- return parts.length?parts.join(" + ")+" = "+fmt(value):"Döviz miktarı yok";
-}
 function safe(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function mergeHistoryData(current,incoming){
  const left=current&&Array.isArray(current.snapshots)?current:{snapshots:[]};
@@ -406,13 +396,6 @@ function calc(){
   if(amount>0&&!(Number.isFinite(rate)&&rate>0))missingQuoteSymbols.push(code+"TRY");
   return s+amount*(Number.isFinite(rate)&&rate>0?rate:0);
  },0);
- function fxCalcText(id,rates){
-  const x=a[id]||{},parts=Object.entries(x.currencies||{}).map(([code,qty])=>{
-   const n=Number(qty)||0,rate=Number(rates[code+"TRY"])||0;
-   return n+" "+code+" × "+rate.toLocaleString("tr-TR",{minimumFractionDigits:4,maximumFractionDigits:4});
-  });
-  return parts.length?parts.join(" + ")+" = "+fmt(fxVal(id)):"Döviz miktarı yok";
- }
  const goldPriceStatus=quoteData.goldPriceStatus||"unavailable";
  const FX_BUCKET={bnc:"bnc",doviz:"cashFx",bankaDoviz:"bankFx"},goldPrice=Number(quoteData.goldGramTRY)||0;
  const buckets={try:0,bnc:0,cashFx:0,bankFx:0,gold:0,receivable:0},accountBreakdown=[],unlinkedAccounts=[];
@@ -495,7 +478,7 @@ function render(){
      (x.fallbackQuoteDate||"son kayıt")+" tarihli kapanış kullanıldı.":
      "Tüm pozisyonlar ve hesaplar aynı veri setiyle değerleniyor.")));
  }
- document.getElementById("obligationHero").textContent=fmt(x.obligations);
+ document.getElementById("obligationHero").textContent=x.remainingObligations==null?"Belirsiz":fmt(x.remainingObligations);
  document.getElementById("paidObligationTotal").textContent=fmt(x.paidObligations);
  document.getElementById("enparaPaidValue").textContent=fmt(Number(balanceData.monthlyObligations?.enparaCreditCard?.paidThisMonth)||0);
  document.getElementById("enparaRemainingValue").textContent="—";
@@ -524,6 +507,9 @@ function render(){
  document.getElementById("tryValue").textContent=fmt(x.tryVal);
  const bncValueEl=document.getElementById("bncValue");if(bncValueEl)bncValueEl.textContent=fmt(x.bncVal);
  const bncCalcEl=document.getElementById("bncCalc");if(bncCalcEl)bncCalcEl.textContent=fxCalcTextForAccount("bnc",fx);
+ const fxCodes=bucket=>[...new Set(Object.entries(balanceData.accounts||{}).filter(([id,acc])=>acc?.category==="fx"&&(({bnc:"bnc",doviz:"cashFx",bankaDoviz:"bankFx"})[id]||"cashFx")===bucket).flatMap(([,acc])=>Object.entries(acc.currencies||{}).filter(([,n])=>Number(n)>0).map(([c])=>c)))].join(" · ");
+ const cashFxSubEl=document.getElementById("cashFxSub");if(cashFxSubEl)cashFxSubEl.textContent=fxCodes("cashFx")||"Döviz";
+ const bankFxSubEl=document.getElementById("bankFxSub");if(bankFxSubEl)bankFxSubEl.textContent=fxCodes("bankFx")||"Döviz";
  const bncSubEl=document.getElementById("bncSub");if(bncSubEl)bncSubEl.textContent=Object.keys(balanceData.accounts?.bnc?.currencies||{}).join(" · ")||"Döviz";
  document.getElementById("cashFxValue").textContent=fmt(x.cashFx);
  document.getElementById("bankFxValue").textContent=fmt(x.bankFx);

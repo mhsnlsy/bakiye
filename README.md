@@ -1,32 +1,35 @@
 # Bakiye
 
-Tek ana sayfada toplam varlık, hisse portföyü, fonlar, banka bakiyeleri, döviz, altın ve aylık yükümlülükleri gösteren GitHub Pages paneli.
+Toplam varlık, hisse portföyü, banka bakiyeleri, döviz, altın ve aylık yükümlülükleri tek ekranda gösteren kişisel panel. Cloudflare Worker + R2 üzerinde çalışır.
 
 ## Canlı sayfa
 https://bakiye.muhsin-ulusoy.workers.dev/
 
-## Veri modeli
-- `data/balance.json`: Google Sheets'ten gelen hesap bakiyeleri ve aylık ödemeler için başlangıç verisi.
-- `data/positions.json`: Midas portföyündeki hisse ve fon adetleri ile ortalama maliyetler.
-- `data/quotes.json`: Son doğrulanmış fiyat önbelleği ve kaynak tarihi.
-- `index.html`: Tüm kaynakları bir araya getirir, toplam varlığı ve ödemeler sonrası net bakiyeyi hesaplar.
+## Mimari
+- `worker/index.js`: Cloudflare Worker. `/api/quotes` (fiyatlar), `/api/dashboard` (birleşik değerleme), `/api/tlref`, `/api/balance`, `/api/positions`, `/api/history`, `/api/closing-history`. Hisseler OYAK Yatırım'dan, ALTINS1 Midas'tan, kur ve gram altın Döviz.com'dan alınır. Hafta içi 09:00–20:00 TSİ arası her 2 dakikada cron ile yenilenir; ALTINS1 taze değilse `/api/quotes` ve `/api/dashboard` çağrıları fiyatı kendisi yeniler.
+- R2 (`bakiye-data`): canlı depo. Fiyat önbelleği, günlük snapshot geçmişi (`history.json`) ve 30 günlük kapanış arşivi (`history/stock-closing.json`) burada yaşar. Repodaki kopyalar yalnızca tohumdur: deploy onları R2'ye yalnızca orada yoksa yazar.
+- `index.html`: Worker'dan `/api/dashboard` ile birleşik değerlemeyi alır; ulaşamazsa aynı hesabı tarayıcıda yapar. İki hesap uygulaması (Worker `portfolioSummary`, sayfa `calc`) aynı sonucu vermelidir.
+
+## Veri dosyaları
+- `data/balance.json`: Elle girilen hesap bakiyeleri ve aylık ödemeler.
+- `data/positions.json`: Pozisyonlar (adet, ortalama maliyet, reel maliyet, isteğe bağlı `lots`).
+- `data/tlref.json`: Borsa İstanbul TLREF oranları (günlük workflow günceller).
+- `data/stock-sources.json`: Her sembolün fiyat kaynağı (hisseler OYAK, ALTINS1 Midas).
+- `data/quotes.json`: Boş tohum; canlı fiyatlar R2'de tutulur.
 
 ## Toplam bakiye hesabı
-Midas satırı, Midas'taki hisse/fon pozisyonlarının hesap üst bilgisidir. Bu nedenle toplam varlığa Midas hesabının yuvarlak bakiyesi ayrıca eklenmez; pozisyonlar tek tek değerlenir. Böylece mükerrer sayım engellenir.
+Her hesap `balance.json` içindeki `category` alanına göre toplama bağlanır: `try` ve `receivable` değer üzerinden, `fx` para birimi miktarı × güncel kur, `gold` gram × gram altın fiyatı. Kimliği `bnc`, `doviz`, `bankaDoviz` olan döviz hesapları kendi kartlarında, diğer döviz hesapları "Nakit Döviz"de görünür. Tanınmayan bir kategori toplama girmez, sayfada ve deploy doğrulamasında hata verir.
 
-## Google Sheets güncellemesi
-Sayfa, verilen Google Sheets CSV dışa aktarma adresini açılışta ve 5 dakikada bir kontrol eder. Bunun çalışması için Google Sheets dosyasının bağlantıya sahip görüntüleyicilere açık veya web'de CSV olarak yayınlanmış olması gerekir. Tarayıcı erişimi başarısız olursa son kayıtlı başlangıç değerleri korunur.
+Midas hesabı (`midas`) yalnızca nakit TL bakiyesidir; Midas'taki hisse ve fonlar pozisyonlardan tek tek değerlenir, böylece çift sayım olmaz. "Ödemeler sonrası" bakiye, bu ay henüz ödenmemiş (kalan) tutarı düşer; ödenmiş tutarlar zaten bakiyelerden çıkmıştır.
 
-## Fintables fiyat kaynağı
-- Hisse tablosunda Fintables Radar birincil referans sayfası olarak bağlanmıştır: https://fintables.com/radar/hisse-senetleri
-- Fintables Radar'dan dışa aktarılan CSV, hisse/fon tablosuna aktarılabilir; içe aktarılan fiyatlar o tarayıcıda saklanır ve toplam bakiye yeniden hesaplanır.
-- Şu anki fiyat önbelleği Midas ekstresinin 14.11.2026 kapanış fiyatlarından oluşur. Fintables fiyat verisi doğrulanmadan yeni fiyat gibi gösterilmez. Radar sayfasına doğrudan bağlanabilen ve herkese açık belgelenmiş bir BIST fiyat API'si olmadığı için otomatik API fiyat güncellemesi bu sürümde etkin değildir.
+## Günlük kayıtlar (18:40 TSİ)
+`archive-closing-prices.yml` her gün R2'deki geçmişi indirir, canlı fiyatları (ALTINS1 için Midas) yeniler, snapshot ve kapanış arşivini ekleyip R2'ye geri yazar. GitHub zamanlanmış çalışmaları gecikebildiğinden gün, çalışma saatine değil 18:40 TSİ eşiğine göre belirlenir ve ilk tam kayıt günü kilitler. Eksik fiyatla kaydedilmiş bir gün sonraki tam çalışmayla değiştirilir.
 
 ## Yayınlama
-`.github/workflows/pages.yml`, `main` dalına her push'ta GitHub Pages dağıtımını çalıştırır.
+`.github/workflows/cloudflare.yml`, `main` dalına her push'ta Worker'ı dağıtır, verileri R2'ye (gerekirse tohum olarak) yazar ve değerlemeyi doğrular.
 
 ## Gizlilik
-GitHub deposu herkese açık olduğu için bu sayfaya ve `data/*.json` dosyalarına yazılan bakiye tutarları da herkese açıktır. Özel finansal bilgiler içeren kullanım için erişimi kısıtlı bir barındırma ve kimlik doğrulama katmanı gerekir.
+Depo herkese açık olduğu için `data/*.json` içindeki bakiyeler, adetler ve maliyetler de herkese açıktır. Gizli tutmak için depoyu private yapıp Worker'ı kimlik doğrulamalı hale getirin.
 
 ## Reel maliyet ve lotlar
 `scripts/update_real_cost.py` her pozisyonun reel maliyetini günlük net TLREF (brüt × (1 − %17,5 stopaj) / 365) ile bileşikler; her gün için o günün yayımlanmış TLREF oranı kullanılır. Farklı tarihlerde alım yapılan pozisyonlarda `data/positions.json` içinde `lots` listesi tutun:
