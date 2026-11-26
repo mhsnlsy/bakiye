@@ -24,6 +24,7 @@ def main():
     entry={
         "date":date,
         "capturedAt":now.isoformat().replace("+00:00","Z"),
+        "capturedBy":"github-fallback",
         "source":q.get("source","OYAK Yatırım"),
         "sourceUrl":q.get("sourceUrl",""),
         "stockSourceUrls":q.get("stockSourceUrls",{}),

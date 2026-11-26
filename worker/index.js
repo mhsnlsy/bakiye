@@ -306,6 +306,81 @@ function portfolioSummary(balance,quotes,positions,closingHistory){
  };
 }
 function out(v,s=200){return new Response(JSON.stringify(v),{status:s,headers:H})}
+// ---- Daily 18:40 TSİ snapshot (runs on Cloudflare's cron, not GitHub's unreliable schedule) ----
+const SNAPSHOT_CRONS=["40 15 * * *","50 15 * * *"]; // 18:40 TSİ + one retry at 18:50 (a finished day is locked, so retries are no-ops)
+const SNAPSHOT_RETENTION_DAYS=700,CLOSING_RETENTION_DAYS=30,TSI_OFFSET_MS=3*3600e3,SNAPSHOT_CUTOFF_MS=(18*60+40)*60e3;
+const snapMoney=x=>Math.round((Number(x)||0)*100)/100;
+const CLOSING_SYMBOLS=["TAVHL","KARSN","THYAO","CGCAM","SISE","ZPLIB.F"];
+// Turkey has no DST (UTC+3). A run belongs to the day whose 18:40 TSİ mark most recently passed.
+function snapshotDayKey(now){return new Date(now.getTime()+TSI_OFFSET_MS-SNAPSHOT_CUTOFF_MS).toISOString().slice(0,10)}
+const midasIsLive=q=>{const st=q?.quoteStatusBySymbol?.ALTINS1,p=Number(q?.quotes?.ALTINS1);return p>0&&st?.status==="fresh"&&st?.provider==="Midas"};
+async function dailySnapshot(env,now=new Date(),getQuotes=liveQuotes){
+ const dayKey=snapshotDayKey(now),log=[];
+ // 1) fresh quotes; ALTINS1 must be a live Midas price, so retry a few times before giving up on it.
+ let quotes=null;
+ for(let attempt=1;attempt<=3;attempt++){
+  try{quotes=await getQuotes(env);await put(env,"quotes.json",quotes)}catch(e){log.push("quotes attempt "+attempt+": "+String(e?.message||e))}
+  if(quotes&&midasIsLive(quotes))break;
+  if(attempt<3)await new Promise(r=>setTimeout(r,10000));
+ }
+ if(!quotes)throw new Error("Snapshot aborted: quotes unavailable ("+log.join("; ")+")");
+ const [balance,positions,history0,tlrefData,closing0]=await Promise.all([
+  read(env,"balance.json","/data/balance.json"),read(env,"positions.json","/data/positions.json"),
+  read(env,"history.json","/data/history.json"),read(env,"tlref.json","/data/tlref.json"),
+  read(env,"history/stock-closing.json","/data/history/stock-closing.json")]);
+ if(!Array.isArray(positions)||!positions.length)throw new Error("Snapshot refused: no positions");
+ const closingHistory=closing0||{entries:[]};
+ const summary=portfolioSummary(balance||{},quotes,positions,closingHistory);
+ const result={day:dayKey,history:"skipped",closing:"skipped"};
+
+ // 2) closing-price archive (30 days)
+ const prices=quotes.quotes||{};
+ const missingClose=CLOSING_SYMBOLS.filter(s=>!(Number(prices[s])>0));
+ if(missingClose.length)throw new Error("Missing closing prices: "+missingClose.join(","));
+ const altinsLive=midasIsLive(quotes);
+ const archive=closing0&&Array.isArray(closing0.entries)?closing0:{version:1,retentionDays:CLOSING_RETENTION_DAYS,updatedAt:null,entries:[]};
+ const existingEntry=archive.entries.find(e=>e.date===dayKey);
+ const upgrade=!!existingEntry&&existingEntry.prices?.ALTINS1==null&&altinsLive;
+ if(!existingEntry||upgrade){
+  const entry={date:dayKey,capturedAt:now.toISOString().replace(/\.\d{3}Z$/,"Z"),capturedBy:"worker-cron",source:quotes.source||"OYAK Yatırım",sourceUrl:quotes.sourceUrl||"",stockSourceUrls:quotes.stockSourceUrls||{},
+   prices:{...Object.fromEntries(CLOSING_SYMBOLS.map(s=>[s,Number(prices[s])])),ALTINS1:altinsLive?Number(prices.ALTINS1):null}};
+  const entries=[...archive.entries.filter(e=>e.date!==dayKey),entry].sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-CLOSING_RETENTION_DAYS);
+  await put(env,"history/stock-closing.json",{version:1,retentionDays:CLOSING_RETENTION_DAYS,updatedAt:now.toISOString().replace(/\.\d{3}Z$/,"Z"),entries});
+  result.closing=upgrade?"upgraded":"saved";
+ }
+
+ // 3) asset snapshot
+ const missing=summary.missingPriceSymbols||[];
+ if(missing.length)throw new Error("Snapshot refused; missing prices: "+missing.join(", "));
+ const components=Object.fromEntries(["stocks","funds","try","bnc","cashFx","bankFx","gold","receivable"].map(k=>[k,snapMoney(Number(summary[k])||0)]));
+ const sum=snapMoney(Object.values(components).reduce((a,b)=>a+b,0)),reported=snapMoney(Number(summary.total)||0);
+ if(Math.abs(sum-reported)>=0.01)throw new Error("Snapshot refused: component sum "+sum+" differs from total "+reported);
+ if(summary.unlinkedAccounts?.length)throw new Error("Snapshot refused: unlinked accounts "+summary.unlinkedAccounts.join(", "));
+ const history=history0&&Array.isArray(history0.snapshots)?history0:{version:1,frequency:"daily",startDate:dayKey,retentionDays:SNAPSHOT_RETENTION_DAYS,snapshots:[],weeklySnapshots:[]};
+ const existing=history.snapshots.find(r=>r.date===dayKey);
+ const purchaseFallback=summary.purchasePriceFallbackSymbols||[];
+ const newComplete=summary.complete!==false&&!purchaseFallback.length;
+ const existingComplete=existing&&existing.valuationComplete!==false&&!(existing.purchasePriceFallbackSymbols||[]).length;
+ // The first COMPLETE snapshot of a day locks it; a day recorded with fallback prices is replaced by a complete one.
+ if(!existing||(!existingComplete&&newComplete)){
+  const tsi=new Date(now.getTime()+TSI_OFFSET_MS).toISOString().slice(0,19)+"+03:00";
+  const snapshot={date:dayKey,capturedAt:tsi,capturedBy:"worker-cron",snapshotTime:"18:40 Europe/Istanbul",...components,total:reported,
+   realCostTotal:snapMoney(Number(summary.realCostTotal)||0),nominalCostTotal:snapMoney(Number(summary.nominalCostTotal)||0),
+   tlrefCostAdded:snapMoney(Number(summary.tlrefDailyCostAdded)||0),tlrefDailyCostAdded:snapMoney(Number(summary.tlrefDailyCostAdded)||0),
+   tlrefDailyCostAvailable:!!summary.dailyTlrefComplete,tlrefCumulativeCostAdded:snapMoney(Number(summary.tlrefCumulativeCostAdded)||0),
+   tlrefAsOf:tlrefData?.asOf??null,tlrefGrossAnnualRate:tlrefData?.grossAnnualRate??null,tlrefNetAnnualRate:tlrefData?.netAnnualRate??null,
+   quoteLastRefresh:quotes.lastRefresh||null,quoteSource:quotes.source||"OYAK Yatırım",valuationComplete:summary.complete!==false,
+   fallbackPriceSymbols:summary.fallbackPriceSymbols||[],purchasePriceFallbackSymbols:purchaseFallback,stalePriceSymbols:summary.stalePriceSymbols||[],fallbackPriceDate:summary.fallbackPriceDate||null};
+  const cutoffDay=new Date(Date.parse(dayKey+"T00:00:00Z")-(SNAPSHOT_RETENTION_DAYS-1)*86400e3).toISOString().slice(0,10);
+  const snapshots=[...history.snapshots.filter(r=>r.date!==dayKey),snapshot].sort((a,b)=>String(a.date).localeCompare(String(b.date))).filter(r=>r.date>=cutoffDay).slice(-SNAPSHOT_RETENTION_DAYS);
+  const next={...history,version:1,frequency:"daily",retentionDays:SNAPSHOT_RETENTION_DAYS,snapshots,startDate:snapshots[0]?.date||dayKey,updatedAt:now.toISOString().slice(0,19)+"Z"};
+  if(new Date(dayKey+"T00:00:00Z").getUTCDay()===0)next.weeklySnapshots=[...(history.weeklySnapshots||[]).filter(r=>r.date!==dayKey),snapshot].sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-SNAPSHOT_RETENTION_DAYS);
+  await put(env,"history.json",next);
+  result.history=existing?"replaced-incomplete":"saved";result.total=reported;
+ }
+ result.altins1Live=altinsLive;
+ return result;
+}
 export default{async fetch(req,env,ctx){if(req.method==="OPTIONS")return new Response(null,{status:204,headers:{...H,"access-control-allow-methods":"GET, OPTIONS","access-control-allow-headers":"Cache-Control, Pragma, Content-Type","access-control-max-age":"86400"}});const u=new URL(req.url);if(u.pathname==="/api/quotes"){
  const cached=await read(env,"quotes.json","/data/quotes.json");
  const age=cached?.lastAttempt?Date.now()-Date.parse(cached.lastAttempt):Infinity;
@@ -315,4 +390,4 @@ export default{async fetch(req,env,ctx){if(req.method==="OPTIONS")return new Res
    catch(e){return out(cached||{source:"OYAK Yatırım",sourceUrl:"OYAK Yatırım",quotes:{},fx:{},quoteTimes:{},quoteFetchedAt:{},quoteStatusBySymbol:{},lastRefresh:null,lastAttempt:null,missing:STOCKS,errors:["OYAK verisi henüz alınmadı"],sourceStatus:{oyak:"unavailable",refreshMethod:"Cloudflare Worker · 2 dakika"}})}
  }
  return cached?out(cached):out({source:"OYAK Yatırım",sourceUrl:"OYAK Yatırım",quotes:{},fx:{},quoteTimes:{},quoteFetchedAt:{},quoteStatusBySymbol:{},lastRefresh:null,lastAttempt:null,missing:STOCKS,errors:["İlk OYAK verisi henüz alınmadı"],sourceStatus:{oyak:"unavailable",refreshMethod:"Cloudflare Worker · 2 dakika"}},200)
-}if(u.pathname==="/api/tlref"){try{return out(await tlref(env,ctx))}catch(e){const v=await read(env,"tlref.json","/data/tlref.json");return v?out({...v,sourceStatus:{refreshMethod:"R2 fallback",liveError:String(e?.message||e)}}):out({error:"tlref_not_ready",message:String(e?.message||e)},503)}}if(u.pathname==="/api/balance"){const v=await read(env,"balance.json","/data/balance.json");return v?out(v):out({error:"balance_not_ready"},503)}if(u.pathname==="/api/positions"){const v=await read(env,"positions.json","/data/positions.json");return v?out(v):out({error:"positions_not_ready"},503)}if(u.pathname==="/api/history"){const v=await read(env,"history.json","/data/history.json");return v?out(v):out({error:"history_not_ready"},503)}if(u.pathname==="/api/dashboard"){let [balance,quotes,positions,history,tlref,closingHistory]=await Promise.all([read(env,"balance.json","/data/balance.json"),read(env,"quotes.json","/data/quotes.json"),read(env,"positions.json","/data/positions.json"),read(env,"history.json","/data/history.json"),read(env,"tlref.json","/data/tlref.json"),read(env,"history/stock-closing.json","/data/history/stock-closing.json")]);if(!Array.isArray(positions)||!positions.length)return out({error:"dashboard_positions_not_ready"},503);if(midasNeedsRefresh(quotes)){try{quotes=await refreshQuotesNow(env,ctx,25000)}catch(e){console.error("Dashboard quote refresh:",e?.message||e)}}const data={asOf:new Date().toISOString(),balance:balance||{},quotes:quotes||{quotes:{},fx:{}},positions,history:history||{snapshots:[]},tlref:tlref||{},closingHistory:closingHistory||{entries:[]}};data.summary=portfolioSummary(data.balance,data.quotes,data.positions,data.closingHistory);return out(data)}if(u.pathname==="/api/closing-history"){const v=await read(env,"history/stock-closing.json","/data/history/stock-closing.json");return v?out(v):out({version:1,retentionDays:30,entries:[]})}if(u.pathname==="/api/health")return out({ok:true,service:"bakiye",time:new Date().toISOString()});const mount="/bakiye";if(u.pathname===mount||u.pathname.startsWith(mount+"/")){const assetPath=u.pathname.slice(mount.length)||"/",assetUrl=new URL(req.url);assetUrl.pathname=assetPath;const assetReq=new Request(assetUrl,req),asset=await env.ASSETS.fetch(assetReq);if(assetPath==="/"||assetPath==="/index.html"){const headers=new Headers(asset.headers);headers.set("cache-control","no-store, no-cache, must-revalidate");headers.set("pragma","no-cache");headers.set("expires","0");return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers})}return asset}const asset=await env.ASSETS.fetch(req);if(u.pathname==="/"||u.pathname==="/index.html"){const headers=new Headers(asset.headers);headers.set("cache-control","no-store, no-cache, must-revalidate");headers.set("pragma","no-cache");headers.set("expires","0");return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers})}return asset},async scheduled(event,env,ctx){ctx.waitUntil((async()=>{try{const v=await liveQuotes(env);await put(env,"quotes.json",v);try{await tlref(env,ctx)}catch(e){console.error("TLREF cron:",e?.message||e)}console.log("OYAK cron refresh",JSON.stringify({attempt:v.lastAttempt,lastSuccess:v.lastRefresh,status:v.sourceStatus,missing:v.missing,errors:v.errors}))}catch(e){console.error("OYAK cron refresh failed:",e?.message||e)}})())}};
+}if(u.pathname==="/api/tlref"){try{return out(await tlref(env,ctx))}catch(e){const v=await read(env,"tlref.json","/data/tlref.json");return v?out({...v,sourceStatus:{refreshMethod:"R2 fallback",liveError:String(e?.message||e)}}):out({error:"tlref_not_ready",message:String(e?.message||e)},503)}}if(u.pathname==="/api/balance"){const v=await read(env,"balance.json","/data/balance.json");return v?out(v):out({error:"balance_not_ready"},503)}if(u.pathname==="/api/positions"){const v=await read(env,"positions.json","/data/positions.json");return v?out(v):out({error:"positions_not_ready"},503)}if(u.pathname==="/api/history"){const v=await read(env,"history.json","/data/history.json");return v?out(v):out({error:"history_not_ready"},503)}if(u.pathname==="/api/dashboard"){let [balance,quotes,positions,history,tlref,closingHistory]=await Promise.all([read(env,"balance.json","/data/balance.json"),read(env,"quotes.json","/data/quotes.json"),read(env,"positions.json","/data/positions.json"),read(env,"history.json","/data/history.json"),read(env,"tlref.json","/data/tlref.json"),read(env,"history/stock-closing.json","/data/history/stock-closing.json")]);if(!Array.isArray(positions)||!positions.length)return out({error:"dashboard_positions_not_ready"},503);if(midasNeedsRefresh(quotes)){try{quotes=await refreshQuotesNow(env,ctx,25000)}catch(e){console.error("Dashboard quote refresh:",e?.message||e)}}const data={asOf:new Date().toISOString(),balance:balance||{},quotes:quotes||{quotes:{},fx:{}},positions,history:history||{snapshots:[]},tlref:tlref||{},closingHistory:closingHistory||{entries:[]}};data.summary=portfolioSummary(data.balance,data.quotes,data.positions,data.closingHistory);return out(data)}if(u.pathname==="/api/closing-history"){const v=await read(env,"history/stock-closing.json","/data/history/stock-closing.json");return v?out(v):out({version:1,retentionDays:30,entries:[]})}if(u.pathname==="/api/health")return out({ok:true,service:"bakiye",time:new Date().toISOString()});const mount="/bakiye";if(u.pathname===mount||u.pathname.startsWith(mount+"/")){const assetPath=u.pathname.slice(mount.length)||"/",assetUrl=new URL(req.url);assetUrl.pathname=assetPath;const assetReq=new Request(assetUrl,req),asset=await env.ASSETS.fetch(assetReq);if(assetPath==="/"||assetPath==="/index.html"){const headers=new Headers(asset.headers);headers.set("cache-control","no-store, no-cache, must-revalidate");headers.set("pragma","no-cache");headers.set("expires","0");return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers})}return asset}const asset=await env.ASSETS.fetch(req);if(u.pathname==="/"||u.pathname==="/index.html"){const headers=new Headers(asset.headers);headers.set("cache-control","no-store, no-cache, must-revalidate");headers.set("pragma","no-cache");headers.set("expires","0");return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers})}return asset},async scheduled(event,env,ctx){if(SNAPSHOT_CRONS.includes(event.cron)){ctx.waitUntil(dailySnapshot(env).then(r=>console.log("Daily snapshot",JSON.stringify(r))).catch(e=>console.error("Daily snapshot failed:",e?.message||e)));return}ctx.waitUntil((async()=>{try{const v=await liveQuotes(env);await put(env,"quotes.json",v);try{await tlref(env,ctx)}catch(e){console.error("TLREF cron:",e?.message||e)}console.log("OYAK cron refresh",JSON.stringify({attempt:v.lastAttempt,lastSuccess:v.lastRefresh,status:v.sourceStatus,missing:v.missing,errors:v.errors}))}catch(e){console.error("OYAK cron refresh failed:",e?.message||e)}})())}};

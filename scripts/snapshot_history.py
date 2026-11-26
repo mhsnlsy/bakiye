@@ -97,6 +97,7 @@ def main():
     snapshot = {
         "date": today_key,
         "capturedAt": now.astimezone(ISTANBUL).isoformat(timespec="seconds"),
+        "capturedBy": "github-fallback",
         "snapshotTime": "18:40 Europe/Istanbul",
         **components,
         "total": reported_total,

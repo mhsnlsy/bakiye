@@ -1,17 +1,13 @@
 name: Archive daily closing stock prices
 
 on:
-  # 18:40 TSİ ana tetikleme + 18:45/18:50/18:55 güvenlik tekrarları.
-  # İlk başarılı snapshot günü kilitler; sonraki denemeler aynı günü değiştirmez.
+  # The 18:40 TSİ snapshot is taken by the Cloudflare Worker cron (wrangler.jsonc: "40 15 * * *",
+  # retry "50 15 * * *"), which fires on time. GitHub schedules can run hours late, so this
+  # workflow is only a late safety net: it runs well after the Worker and changes nothing if the
+  # day is already recorded completely (the first complete snapshot of a day locks it).
   schedule:
-    - cron: "40 15 * * *"
-    - cron: "45 15 * * *"
-    - cron: "50 15 * * *"
-    - cron: "55 15 * * *"
-    # GitHub can delay or skip scheduled runs by hours; late retries fill the gap.
-    # Scripts key the day by the 18:40 TSİ mark and never overwrite an existing day.
-    - cron: "10 17 * * *"
-    - cron: "40 18 * * *"
+    - cron: "30 17 * * *"
+    - cron: "30 19 * * *"
   workflow_dispatch:
 
 concurrency:
