@@ -12,5 +12,14 @@
   },
   "providers": {
     "ALTINS1": "Midas"
+  },
+  "fallbacks": {
+    "ALTINS1": [
+      "https://r.jina.ai/http://www.getmidas.com/canli-borsa/altins1-hisse/",
+      "https://www.getmidas.com/canli-borsa/",
+      "https://finans.mynet.com/borsa/hisseler/altins1-darphane-altin-sertifikasi/",
+      "https://piyasa.paratic.com/sertifikalar/altins1/",
+      "https://borsa.doviz.com/hisseler/altins1-darphane-altin-sertifikasi"
+    ]
   }
 }
