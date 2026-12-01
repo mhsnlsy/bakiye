@@ -1,16 +1,16 @@
 {
-  "asOf": "2026-11-30",
+  "asOf": "2026-12-01",
   "source": "Manuel girilen bakiye verileri",
   "accounts": {
     "nkolay": {"label": "N Kolay", "value": 64000, "category": "try"},
-    "enpara": {"label": "Enpara", "value": 5700, "category": "try"},
+    "enpara": {"label": "Enpara", "value": 0, "category": "try"},
     "doviz": {"label": "Döviz", "category": "fx", "currencies": {"USD": 1427, "EUR": 495, "GBP": 80}},
     "bankaDoviz": {"label": "Banka döviz", "category": "fx", "currencies": {"EUR": 2460}},
     "tahminiAlacak": {"label": "Tahmini alacak", "value": 0, "category": "receivable"},
     "bnc": {"label": "BNC", "category": "fx", "currencies": {"USD": 320}},
     "nkolayAltin": {"label": "N Kolay Altın", "category": "gold", "grams": 1.7},
     "nakit": {"label": "Nakit", "value": 1000, "category": "try"},
-    "midas": {"label": "Midas", "value": 300, "category": "try"}
+    "midas": {"label": "Midas", "value": 5740, "category": "try"}
   },
   "monthlyObligations": {
     "rent": {"label": "Kira", "value": null, "paidThisMonth": 14000},
@@ -18,7 +18,7 @@
     "yapiKrediCreditCard": {"label": "Yapı Kredi kredi kartı", "value": 30569.6, "paidThisMonth": 0, "dueDate": "2026-11-30", "note": "30 Kasım 2026 son ödeme tarihi"},
     "summary": {"paidThisMonth": 58000, "remainingThisMonth": 30569.6, "totalMonthly": 88569.6}
   },
-  "note": "Bakiye verileri Google Sheets kullanılmadan manuel güncellenir. | ALTINS1 alımı 2026-11-26: 5 adet × ₺67.36 = ₺336.80; Midas TL bakiyesinden düşüldü.",
+  "note": "Bakiye verileri Google Sheets kullanılmadan manuel güncellenir. | ALTINS1 alımı 2026-11-26: 5 adet × ₺67.36 = ₺336.80; Midas TL bakiyesinden düşüldü. | 2026-12-01: Enpara 0 TL, Midas TL 5.740 TL olarak güncellendi.",
   "fxSource": "Döviz.com serbest piyasa",
   "fxUnitsNote": "Döviz hesapları para birimi miktarı olarak tutulur; TL karşılığı güncel kurlarla hesaplanır.",
   "depositBenchmark": {"startDate": "2025-08-24", "annualRate": null, "stopaj": 0.175, "source": "Borsa İstanbul TLREF", "sourceUrl": "https://www.borsaistanbul.com/endeksler/tlref", "method": "Günlük net TLREF fırsat maliyeti; brüt TLREF oranından %17,5 stopaj düşülür ve günlük bileşik uygulanır. Güncel oran data/tlref.json üzerinden alınır."},
