@@ -585,10 +585,14 @@ function render(){
  const positionDailyReady=x.rows.length>0&&x.rows.every(r=>r.p.dailyTlrefCostUpdatedAt===istanbulToday);
  const positionDailyDelta=x.rows.reduce((sum,r)=>sum+(Number(r.p.dailyTlrefCostAdded)||0)*r.qty,0);
  const latestSnapshot=snaps.filter(s=>s.date&&s.date<=istanbulToday).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
- const snapshotDailyDelta=latestSnapshot?(latestSnapshot.tlrefDailyCostAdded??latestSnapshot.tlrefCostAdded):null;
+ const snapshotDailyAvailable=latestSnapshot?.tlrefDailyCostAvailable===true;
+ const snapshotDailyDelta=snapshotDailyAvailable?(latestSnapshot.tlrefDailyCostAdded??latestSnapshot.tlrefCostAdded):null;
  const dailyRealCostValue=positionDailyReady?positionDailyDelta:(snapshotDailyDelta==null?null:Number(snapshotDailyDelta));
  document.getElementById("dailyRealCostChange").textContent=dailyRealCostValue==null?"—":fmt(dailyRealCostValue);
- document.getElementById("dailyRealCostSub").textContent=positionDailyReady?"Hesap tarihi: "+istanbulToday:(latestSnapshot?.date?"Son kayıt: "+latestSnapshot.date:"Günlük kayıt henüz yok");
+ document.getElementById("dailyRealCostSub").textContent=positionDailyReady
+  ?"Hesap tarihi: "+istanbulToday
+  :(snapshotDailyAvailable?"Son geçerli kayıt: "+latestSnapshot.date
+    :(latestSnapshot?.date?"Günlük TLREF hesabı tamamlanmadı · Son kayıt: "+latestSnapshot.date:"Günlük kayıt henüz yok"));
 
  document.getElementById("footerMeta").textContent="Son fiyat güncelleme: "+(quoteData.lastRefresh?new Date(quoteData.lastRefresh).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"}):"—");
  const quoteAttempt=quoteData.lastAttempt||quoteData.lastRefresh||null;

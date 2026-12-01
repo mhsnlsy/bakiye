@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "scripts/update_tlref.py"
+      - "scripts/update_real_cost.py"
       - ".github/workflows/update-tlref.yml"
   schedule:
     # Borsa İstanbul daily TLREF data is published after 16:00 TSİ.
@@ -49,6 +50,37 @@ jobs:
         run: |
           npx wrangler@latest r2 object put bakiye-data/tlref.json --file=data/tlref.json --content-type=application/json --remote
           npx wrangler@latest r2 object put bakiye-data/positions.json --file=data/positions.json --content-type=application/json --remote
+      - name: Verify R2 publication and daily accrual
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx wrangler@latest r2 object get bakiye-data/tlref.json --file=/tmp/r2-tlref.json --remote
+          npx wrangler@latest r2 object get bakiye-data/positions.json --file=/tmp/r2-positions.json --remote
+          python - <<'PY'
+          import json
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          today = datetime.now(ZoneInfo("Europe/Istanbul")).date().isoformat()
+          for path in ("tlref", "positions"):
+              local = json.load(open(f"data/{path}.json", encoding="utf-8"))
+              remote = json.load(open(f"/tmp/r2-{path}.json", encoding="utf-8"))
+              if local != remote:
+                  raise SystemExit(f"R2 {path}.json differs from the calculated repository file.")
+          positions = json.load(open("/tmp/r2-positions.json", encoding="utf-8"))
+          stale = [p.get("symbol", "?") for p in positions
+                   if p.get("realCostUpdatedAt") != today or p.get("dailyTlrefCostUpdatedAt") != today]
+          if stale:
+              raise SystemExit("Position TLREF accrual is not current for: " + ", ".join(stale))
+          tlref = json.load(open("/tmp/r2-tlref.json", encoding="utf-8"))
+          print("R2 publication verified:", json.dumps({
+              "positions": len(positions),
+              "calculationDate": today,
+              "tlrefAsOf": tlref.get("asOf"),
+              "grossAnnualRate": tlref.get("grossAnnualRate"),
+              "netAnnualRate": tlref.get("netAnnualRate")
+          }))
+          PY
       - name: Commit TLREF and daily real costs
         run: |
           git config user.name "github-actions[bot]"

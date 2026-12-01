@@ -113,8 +113,12 @@ def update_legacy(p):
     daily_added = float(p.get("dailyTlrefCostAdded") or 0) if last_date == today else 0.0
 
     if last_date < today:
-        value = accrue(previous_value, last_date, today)
-        daily_added = value - previous_value
+        yesterday = today - timedelta(days=1)
+        value_before_today = accrue(previous_value, last_date, yesterday)
+        value = accrue(value_before_today, yesterday, today)
+        # Backfill every missing day in the real cost, but keep the dashboard's
+        # "daily increase" metric limited to the most recent calendar day.
+        daily_added = value - value_before_today
 
     p["realCost"] = round(value, 4)
     p["tlrefCostAdded"] = round(value - avg_cost, 4)

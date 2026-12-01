@@ -103,8 +103,16 @@ def main():
         "total": reported_total,
         "realCostTotal": round(float(summary.get("realCostTotal") or 0), 2),
         "nominalCostTotal": round(float(summary.get("nominalCostTotal") or 0), 2),
-        "tlrefCostAdded": round(float(summary.get("tlrefDailyCostAdded") or 0), 2),
-        "tlrefDailyCostAdded": round(float(summary.get("tlrefDailyCostAdded") or 0), 2),
+        "tlrefCostAdded": (
+            round(float(summary["tlrefDailyCostAdded"]), 2)
+            if summary.get("dailyTlrefComplete") and summary.get("tlrefDailyCostAdded") is not None
+            else None
+        ),
+        "tlrefDailyCostAdded": (
+            round(float(summary["tlrefDailyCostAdded"]), 2)
+            if summary.get("dailyTlrefComplete") and summary.get("tlrefDailyCostAdded") is not None
+            else None
+        ),
         "tlrefDailyCostAvailable": bool(summary.get("dailyTlrefComplete")),
         "tlrefCumulativeCostAdded": round(float(summary.get("tlrefCumulativeCostAdded") or 0), 2),
         "tlrefAsOf": tlref.get("asOf"),

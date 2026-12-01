@@ -362,7 +362,8 @@ async function dailySnapshot(env,now=new Date(),getQuotes=liveQuotes){
   const tsi=new Date(now.getTime()+TSI_OFFSET_MS).toISOString().slice(0,19)+"+03:00";
   const snapshot={date:dayKey,capturedAt:tsi,capturedBy:"worker-cron",snapshotTime:"18:40 Europe/Istanbul",...components,total:reported,
    realCostTotal:snapMoney(Number(summary.realCostTotal)||0),nominalCostTotal:snapMoney(Number(summary.nominalCostTotal)||0),
-   tlrefCostAdded:snapMoney(Number(summary.tlrefDailyCostAdded)||0),tlrefDailyCostAdded:snapMoney(Number(summary.tlrefDailyCostAdded)||0),
+   tlrefCostAdded:summary.dailyTlrefComplete?snapMoney(summary.tlrefDailyCostAdded):null,
+   tlrefDailyCostAdded:summary.dailyTlrefComplete?snapMoney(summary.tlrefDailyCostAdded):null,
    tlrefDailyCostAvailable:!!summary.dailyTlrefComplete,tlrefCumulativeCostAdded:snapMoney(Number(summary.tlrefCumulativeCostAdded)||0),
    tlrefAsOf:tlrefData?.asOf??null,tlrefGrossAnnualRate:tlrefData?.grossAnnualRate??null,tlrefNetAnnualRate:tlrefData?.netAnnualRate??null,
    quoteLastRefresh:quotes.lastRefresh||null,quoteSource:quotes.source||"OYAK Yatırım",valuationComplete:summary.complete!==false,
