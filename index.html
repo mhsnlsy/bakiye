@@ -110,7 +110,7 @@ table thead{display:table-header-group!important}
 .sectionhead{align-items:flex-start}
 .sectionhead{align-items:flex-start}
 }
-.historyChart{height:320px;position:relative;overflow:hidden;pointer-events:none;border-radius:8px}.historyChart svg{width:100%;height:100%;display:block}.chartGrid{stroke:#263b55;stroke-width:1.5}.chartAxis{fill:#c7d4e2;font-size:24px;font-weight:700;font-family:Arial,sans-serif}.chartDate{fill:#c7d4e2;font-size:22px;font-weight:650;font-family:Arial,sans-serif}.chartLine{fill:none;stroke-width:5;vector-effect:non-scaling-stroke}.chartDot{stroke:#101e30;stroke-width:3}.chartLegend{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;position:relative;z-index:9999;isolation:isolate;pointer-events:auto}.chartLegend a{position:relative;z-index:10000;pointer-events:auto;touch-action:manipulation;cursor:pointer;padding:8px 11px;font-size:13px;line-height:1.15;background:#13243a;border:1px solid #2c4664;border-radius:8px;color:var(--text);text-decoration:none}.chartLegend a.active,.chartLegend a[data-active="true"]{background:#2f6ea5 !important;border-color:#8fc7ff !important;color:#fff !important;box-shadow:0 0 0 1px rgba(143,199,255,.25),0 3px 10px rgba(0,0,0,.18);font-weight:700 !important}.chartMeta{display:flex;justify-content:flex-start;gap:10px 18px;flex-wrap:wrap;color:var(--muted);font-size:12px;line-height:1.5;margin-top:11px}.chartEmpty{height:100%;display:grid;place-items:center;color:var(--muted);font-size:13px}.historySelect{border:1px solid #365577;background:#1b3654;color:var(--text);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px}@media(max-width:560px){.historyChart{height:320px}.historyChart svg{overflow:hidden}.chartAxis{font-size:24px;font-weight:700}.chartDate{font-size:22px}.chartGrid{stroke-width:1.5}.chartLine{stroke-width:5}.chartDot{stroke-width:3}.chartLegend{gap:7px;margin-bottom:10px}.chartLegend a{padding:9px 11px;font-size:13px}.chartMeta{font-size:12px;gap:8px 14px}}.benchmarkGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:11px}.metricCard{background:#13243a;border:1px solid var(--line);border-radius:11px;padding:12px}.metricCard span{display:block;color:var(--muted);font-size:10px}.metricCard strong{display:block;font-size:18px;margin-top:3px}.metricCard small{display:block;color:var(--muted);font-size:9px;margin-top:2px}@media(max-width:560px){.benchmarkGrid{grid-template-columns:1fr}}
+.historyChart{width:100%;height:clamp(300px,54vw,380px);position:relative;overflow:hidden;pointer-events:none;border-radius:12px;margin:8px 0 4px;background:rgba(7,18,31,.28);border:1px solid rgba(65,91,120,.35)}.historyChart svg{width:100%;height:100%;display:block}.chartGrid{stroke:#31455e;stroke-width:1;vector-effect:non-scaling-stroke}.chartAxis{fill:#d5e0ec;font-size:13px;font-weight:650;font-family:Arial,sans-serif}.chartDate{fill:#d5e0ec;font-size:13px;font-weight:650;font-family:Arial,sans-serif}.chartLine{fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}.chartDot{stroke:#101e30;stroke-width:2;vector-effect:non-scaling-stroke}.chartLegend{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;position:relative;z-index:9999;isolation:isolate;pointer-events:auto}.chartLegend a{position:relative;z-index:10000;pointer-events:auto;touch-action:manipulation;cursor:pointer;padding:8px 11px;font-size:13px;line-height:1.2;background:#13243a;border:1px solid #2c4664;border-radius:8px;color:var(--text);text-decoration:none}.chartLegend a.active,.chartLegend a[data-active="true"]{background:#2f6ea5 !important;border-color:#8fc7ff !important;color:#fff !important;box-shadow:0 0 0 1px rgba(143,199,255,.25),0 3px 10px rgba(0,0,0,.18);font-weight:700 !important}.chartMeta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;color:var(--muted);font-size:12px;line-height:1.4}.chartMeta span{display:block;min-width:0;padding:10px 11px;background:#13243a;border:1px solid rgba(38,59,85,.85);border-radius:9px;overflow-wrap:anywhere}.chartMeta strong{color:#eaf2fb;font-weight:750}.chartEmpty{height:100%;display:grid;place-items:center;color:var(--muted);font-size:13px;text-align:center;padding:16px}.historySelect{border:1px solid #365577;background:#1b3654;color:var(--text);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px}@media(max-width:560px){.historyChart{height:clamp(300px,58vw,360px);margin-top:8px}.chartAxis,.chartDate{font-size:13px}.chartLegend{gap:7px;margin-bottom:9px}.chartLegend a{padding:9px 10px;font-size:13px}.chartMeta{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.chartMeta span{padding:9px 10px;font-size:11.5px}}.benchmarkGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:11px}.metricCard{background:#13243a;border:1px solid var(--line);border-radius:11px;padding:12px}.metricCard span{display:block;color:var(--muted);font-size:10px}.metricCard strong{display:block;font-size:18px;margin-top:3px}.metricCard small{display:block;color:var(--muted);font-size:9px;margin-top:2px}@media(max-width:560px){.benchmarkGrid{grid-template-columns:1fr}}
 .btn.active{background:#2f6ea5;border-color:#8fc7ff;color:#fff}
 
 /* Deterministic portfolio layout: cards only on narrow screens. */
@@ -649,34 +649,51 @@ function setHistorySeries(series){
  renderHistory();
 }
 function renderHistory(){
- const el=document.getElementById("historyChart"), snaps=Array.isArray(historyData.snapshots)?historyData.snapshots.slice():[];
+ const el=document.getElementById("historyChart"),snaps=Array.isArray(historyData.snapshots)?historyData.snapshots.slice():[];
  const days=Number(document.getElementById("historyRange").value)||30;
  const filtered=snaps.sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-days);
- if(!filtered.length){el.innerHTML='<div class="chartEmpty">Henüz 18:40 snapshotı kaydedilmedi.</div>';document.getElementById("historyStart").textContent="Başlangıç: —";document.getElementById("historyEnd").textContent="Son kayıt: —";document.getElementById("historyDailyPct").textContent="İlk snapshot bekleniyor";return}
- const W=1100,H=620,L=112,R=22,T=36,B=52,iw=W-L-R,ih=H-T-B;
+ if(!filtered.length){
+  el.innerHTML='<div class="chartEmpty">Henüz 18:40 snapshotı kaydedilmedi.</div>';
+  document.getElementById("historyStart").textContent="Başlangıç: —";
+  document.getElementById("historyEnd").textContent="Son kayıt: —";
+  document.getElementById("historyDailyPct").textContent="İlk snapshot bekleniyor";
+  return;
+ }
+
+ // SVG coordinates are measured from the chart's real CSS-pixel size.
+ // This prevents viewBox scaling from shrinking labels or letterboxing the plot.
+ const bounds=el.getBoundingClientRect();
+ const W=Math.max(320,Math.round(bounds.width||el.clientWidth||640));
+ const H=Math.max(280,Math.round(bounds.height||el.clientHeight||340));
+ const L=88,R=18,T=22,B=36,iw=W-L-R,ih=H-T-B;
  const vals=filtered.map(s=>Number(s[historySeries])||0);
- const min=Math.min(...vals),max=Math.max(...vals),span=max-min||Math.max(max*0.02,1);
+ const min=Math.min(...vals),max=Math.max(...vals),span=max-min||Math.max(Math.abs(max)*.02,1);
  const lo=min-span*.12,hi=max+span*.12;
- const rawStep=(hi-lo)/4;
- const mag=Math.pow(10,Math.floor(Math.log10(rawStep)));
- const norm=rawStep/mag;
- const niceBase=norm<=1?1:norm<=2?2:norm<=5?5:10;
- const step=niceBase*mag;
- const tickTop=Math.ceil(hi/step)*step;
- const ticks=[0,1,2,3,4].map(i=>tickTop-i*step);
+ const rawStep=(hi-lo)/4,mag=Math.pow(10,Math.floor(Math.log10(rawStep)));
+ const norm=rawStep/mag,niceBase=norm<=1?1:norm<=2?2:norm<=5?5:10,step=niceBase*mag;
+ const tickTop=Math.ceil(hi/step)*step,ticks=[0,1,2,3,4].map(i=>tickTop-i*step);
  const axisFmt=v=>"₺"+new Intl.NumberFormat("tr-TR",{maximumFractionDigits:0}).format(v);
  const axisLo=ticks[4],axisHi=ticks[0];
  const x=i=>filtered.length===1?L+iw/2:L+i/(filtered.length-1)*iw;
  const y=v=>T+(axisHi-v)/(axisHi-axisLo)*ih;
- const grid=ticks.map(v=>{const yy=T+(axisHi-v)/(axisHi-axisLo)*ih;return '<line class="chartGrid" x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'"/><text class="chartAxis" x="5" y="'+(yy+5)+'">'+axisFmt(v)+'</text>'}).join("");
- const path=filtered.map((s,i)=>{
-   return (i===0?"M":"L")+x(i).toFixed(1)+" "+y(Number(s[historySeries])||0).toFixed(1);
- }).join(" ");
- const dots=filtered.map((s,i)=>'<circle class="chartDot" cx="'+x(i).toFixed(1)+'" cy="'+y(Number(s[historySeries])||0).toFixed(1)+'" r="'+(i===filtered.length-1?5:3.5)+'" fill="'+(i===filtered.length-1?'#8ab5ff':'#45d6a1')+'"><title>'+s.date+' · '+fmt(Number(s[historySeries])||0)+'</title></circle>').join("");
- const shortDate=d=>{const p=String(d).split("-");return p.length===3?p[2]+" "+["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"][Number(p[1])-1]||d:d};
- const labels=filtered.length===1?'<text class="chartDate" text-anchor="middle" x="'+x(0)+'" y="'+(H-10)+'">'+shortDate(filtered[0].date)+'</text>':filtered.map((s,i)=>i===0||i===filtered.length-1?'<text class="chartDate" text-anchor="'+(i===0?'start':'end')+'" x="'+x(i)+'" y="'+(H-10)+'">'+shortDate(s.date)+'</text>':'').join("");
- el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet">'+grid+'<path class="chartLine" d="'+path+'" stroke="#8ab5ff"/>'+dots+labels+'</svg>';
- const metaDate=d=>{const p=String(d).split("-");return p.length===3?p[2]+" "+["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"][Number(p[1])-1]+" "+p[0]:d};
+ const grid=ticks.map(v=>{
+  const yy=y(v);
+  return '<line class="chartGrid" x1="'+L+'" x2="'+(W-R)+'" y1="'+yy.toFixed(1)+'" y2="'+yy.toFixed(1)+'"/><text class="chartAxis" x="5" y="'+(yy+4).toFixed(1)+'">'+axisFmt(v)+'</text>';
+ }).join("");
+ const path=filtered.map((s,i)=>(i===0?"M":"L")+x(i).toFixed(1)+" "+y(Number(s[historySeries])||0).toFixed(1)).join(" ");
+ const radius=filtered.length>120?1.5:(filtered.length>50?2.2:3.2);
+ const dots=filtered.map((s,i)=>{
+  const r=i===filtered.length-1?4.2:radius;
+  return '<circle class="chartDot" cx="'+x(i).toFixed(1)+'" cy="'+y(Number(s[historySeries])||0).toFixed(1)+'" r="'+r+'" fill="'+(i===filtered.length-1?'#d5e7ff':'#45d6a1')+'"><title>'+s.date+' · '+fmt(Number(s[historySeries])||0)+'</title></circle>';
+ }).join("");
+ const monthNames=["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
+ const shortDate=d=>{const p=String(d).split("-");return p.length===3?p[2]+" "+(monthNames[Number(p[1])-1]||""):d};
+ const labels=filtered.length===1
+  ?'<text class="chartDate" text-anchor="middle" x="'+x(0).toFixed(1)+'" y="'+(H-10)+'">'+shortDate(filtered[0].date)+'</text>'
+  :'<text class="chartDate" text-anchor="start" x="'+L+'" y="'+(H-10)+'">'+shortDate(filtered[0].date)+'</text><text class="chartDate" text-anchor="end" x="'+(W-R)+'" y="'+(H-10)+'">'+shortDate(filtered[filtered.length-1].date)+'</text>';
+ el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Varlık geçmişi çizgi grafiği">'+grid+'<path class="chartLine" d="'+path+'" stroke="#8ab5ff"/>'+dots+labels+'</svg>';
+
+ const metaDate=d=>{const p=String(d).split("-");return p.length===3?p[2]+" "+(monthNames[Number(p[1])-1]||"")+" "+p[0]:d};
  document.getElementById("historyStart").textContent="Başlangıç: "+metaDate(filtered[0].date);
  document.getElementById("historyEnd").textContent="Son kayıt: "+metaDate(filtered[filtered.length-1].date);
  const last=filtered[filtered.length-1],prev=filtered.length>1?filtered[filtered.length-2]:null;
@@ -724,6 +741,7 @@ document.getElementById("refreshBtn").addEventListener("click",boot);
 document.getElementById("bootRetry").addEventListener("click",boot);
 document.getElementById("nominalModeBtn").addEventListener("click",()=>{window.pnlMode=window.pnlMode==="nominal"?"daily":"nominal";render()});
 document.getElementById("historyRange").addEventListener("change",renderHistory);
+window.addEventListener("resize",renderHistory,{passive:true});
 setHistorySeries("total");
 </script>
 </body></html>
