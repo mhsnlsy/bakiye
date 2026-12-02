@@ -80,6 +80,21 @@ html,body{overflow-x:hidden;overflow-y:auto!important;overscroll-behavior-y:auto
 .tablewrap::-webkit-scrollbar-thumb{background:#60758d;border-radius:8px}
 .mobilePortfolioHeader{display:none!important}
 table{min-width:760px!important;width:760px!important;table-layout:auto!important}
+/* Banka ve diğer varlıklar: iki sütun, ekran genişliğine uyumlu; yatay kaydırma yok. */
+.accountsTableWrap{width:100%;max-width:100%;overflow-x:hidden!important;overflow-y:visible!important;touch-action:pan-y!important;overscroll-behavior-x:none!important}
+.accountsTableWrap table,#accountsTable{width:100%!important;min-width:0!important;max-width:100%!important;table-layout:fixed!important}
+#accountsTable th,#accountsTable td{white-space:normal!important;overflow-wrap:anywhere;min-width:0}
+#accountsTable th:first-child,#accountsTable td:first-child{width:60%;text-align:left}
+#accountsTable th:last-child,#accountsTable td:last-child{width:40%;text-align:right}
+#accountsTable td.accountValue{font-weight:700;font-variant-numeric:tabular-nums}
+#accountsTable .subline{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:560px){
+ .accountsTableWrap{overflow-x:hidden!important}
+ #accountsTable th,#accountsTable td{padding:10px 6px;font-size:12px}
+ #accountsTable th{font-size:10px}
+ #accountsTable th:first-child,#accountsTable td:first-child{width:57%}
+ #accountsTable th:last-child,#accountsTable td:last-child{width:43%}
+}
 table thead{display:table-header-group!important}
 #positionsBody{display:table-row-group!important;width:auto!important}
 #positionsBody tr{display:table-row!important;width:auto!important;min-width:0!important;padding:0!important;border:0!important}
@@ -201,7 +216,7 @@ body[data-app-ready="true"] #initialLoadScreen{display:none}
 
 <section class="section">
  <div class="sectionhead"><div><h2>Banka ve diğer varlıklar</h2><div class="note">TL bakiyeler ile döviz ve altın miktarları manuel girilir; TL karşılıkları canlı fiyatlarla hesaplanır. Midas tutarı yatırım portföyünden gelir.</div></div></div>
-  <div class="tablewrap"><table><thead><tr><th>Hesap / varlık</th><th>Kategori</th><th>Bakiye</th><th>Toplamda</th></tr></thead><tbody id="accountsBody"><tr><td colspan="4" class="note">Bakiye verileri yükleniyor…</td></tr></tbody></table></div>
+  <div class="tablewrap accountsTableWrap"><table id="accountsTable"><thead><tr><th>Hesap / varlık</th><th>Bakiye</th></tr></thead><tbody id="accountsBody"><tr><td colspan="2" class="note">Bakiye verileri yükleniyor…</td></tr></tbody></table></div>
   <div class="sourceRow"><span class="state" id="sheetState">Manuel bakiye girişi yükleniyor…</span><span class="small">Döviz ve altın TL karşılıkları canlı fiyatlardan hesaplanır.</span></div>
  <div class="notice" id="midasNote">Midas TL nakit bakiyesi ayrıca toplam varlığa dahil edilir. Hisse/fon piyasa değeri ayrı hesaplanır; aynı yatırım iki kez sayılmaz. TL bakiyeleri toplamı N Kolay + Enpara + Nakit + Midas TL olarak hesaplanır.</div>
 </section>
@@ -558,19 +573,16 @@ function render(){
  mobileCards.style.display="";
  const aa=balanceData.accounts||{};
  const currencyLabel=id=>Object.entries(aa[id]?.currencies||{}).filter(([,amount])=>Number(amount)>0).map(([code,amount])=>nfmt(Number(amount))+" "+safe(code)).join(" · ")||"Döviz miktarı girilmedi";
- const goldAccountText=Number(x.goldPrice)>0?fmt(x.gold):"Fiyat alınamadı";
- const categoryLabel={try:"TL / Banka",fx:"Döviz",gold:"Altın",receivable:"Alacak"};
  const accountRows=[];
  for(const r of (x.accountBreakdown||[])){
   const acc=aa[r.id]||{};
-  const cat=r.id==="midas"?"TL / Aracı kurum":r.id==="bnc"?"USD / Banka":(categoryLabel[r.category]||"Tanımsız kategori");
   const value=r.category==="gold"&&!(Number(x.goldPrice)>0)?"Fiyat alınamadı":fmt(r.value);
   const sub=r.category==="fx"?currencyLabel(r.id):(r.category==="gold"?nfmt(Number(acc.grams)||0)+" g":"");
-  accountRows.push([safe(r.id==="midas"?"Midas TL":r.label),cat,value,r.linked,sub,r.linked?"Dahil":"⚠ Toplama bağlı değil"]);
+  accountRows.push([safe(r.id==="midas"?"Midas TL":r.label),value,sub]);
  }
- accountRows.push(["Midas portföyü","Hisse / Fon",fmt(x.portfolioValue),false,"","Hisseler/fonlarda sayıldı"]);
- accountRows.push(["TL bakiyeleri toplamı","TL / Toplam",fmt(x.tryVal),true,"","Dahil"]);
- document.getElementById("accountsBody").innerHTML=accountRows.map(r=>'<tr><td>'+r[0]+(r[4]?'<span class="subline">'+r[4]+'</span>':'')+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td class="'+(r[3]?"good":(String(r[5]).startsWith("⚠")?"bad":""))+'">'+r[5]+'</td></tr>').join("");
+ accountRows.push(["Midas portföyü",fmt(x.portfolioValue),""]);
+ accountRows.push(["TL bakiyeleri toplamı",fmt(x.tryVal),""]);
+ document.getElementById("accountsBody").innerHTML=accountRows.map(r=>'<tr><td>'+r[0]+(r[2]?'<span class="subline">'+r[2]+'</span>':'')+'</td><td class="accountValue">'+r[1]+'</td></tr>').join("");
  document.getElementById("liveFxRates").textContent="USD "+nfmt(fx.USDTRY||0)+" · EUR "+nfmt(fx.EURTRY||0)+" · GBP "+nfmt(fx.GBPTRY||0);
  document.getElementById("liveFxSub").textContent="Döviz.com · "+(quoteData.lastRefresh?new Date(quoteData.lastRefresh).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Istanbul"}):"—");
  const grossTlref=Number(tlrefData.grossAnnualRate||0)*100;
