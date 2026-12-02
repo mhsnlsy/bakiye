@@ -670,7 +670,7 @@ function renderHistory(){
  const min=Math.min(...vals),max=Math.max(...vals),span=max-min||Math.max(Math.abs(max)*.02,1);
  const lo=min-span*.12,hi=max+span*.12;
  const rawStep=(hi-lo)/4,mag=Math.pow(10,Math.floor(Math.log10(rawStep)));
- const norm=rawStep/mag,niceBase=norm<=1?1:norm<=2?2:norm<=5?5:10,step=niceBase*mag;
+ const norm=rawStep/mag,niceBase=norm<=1?1:norm<=2?2:norm<=5?5:10,step=Math.max(10000,niceBase*mag);
  const tickTop=Math.ceil(hi/step)*step,ticks=[0,1,2,3,4].map(i=>tickTop-i*step);
  const axisFmt=v=>"₺"+new Intl.NumberFormat("tr-TR",{maximumFractionDigits:0}).format(v);
  const axisLo=ticks[4],axisHi=ticks[0];
