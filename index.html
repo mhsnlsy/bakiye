@@ -653,7 +653,7 @@ function renderHistory(){
  const days=Number(document.getElementById("historyRange").value)||30;
  const filtered=snaps.sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-days);
  if(!filtered.length){el.innerHTML='<div class="chartEmpty">Henüz 18:40 snapshotı kaydedilmedi.</div>';document.getElementById("historyStart").textContent="Başlangıç: —";document.getElementById("historyEnd").textContent="Son kayıt: —";document.getElementById("historyDailyPct").textContent="İlk snapshot bekleniyor";return}
- const W=1100,H=300,L=112,R=22,T=18,B=36,iw=W-L-R,ih=H-T-B;
+ const W=1100,H=620,L=112,R=22,T=36,B=52,iw=W-L-R,ih=H-T-B;
  const vals=filtered.map(s=>Number(s[historySeries])||0);
  const min=Math.min(...vals),max=Math.max(...vals),span=max-min||Math.max(max*0.02,1);
  const lo=min-span*.12,hi=max+span*.12;
