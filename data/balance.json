@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-02",
+  "asOf": "2026-12-05",
   "source": "Manuel girilen bakiye verileri",
   "accounts": {
     "nkolay": {
@@ -37,7 +37,7 @@
       "label": "BNC",
       "category": "fx",
       "currencies": {
-        "USD": 320
+        "USD": 130
       }
     },
     "nkolayAltin": {
@@ -82,7 +82,7 @@
       "totalMonthly": 0
     }
   },
-  "note": "Bakiye verileri Google Sheets kullanılmadan manuel güncellenir. | ALTINS1 alımı 2026-11-26: 5 adet × ₺67.36 = ₺336.80; Midas TL bakiyesinden düşüldü. | 2026-12-01: Yapı Kredi 30.569,60 TL borcu ödendi; Kasım yükümlülükleri kapatıldı, Aralık yeni dönem olarak başlatıldı.",
+  "note": "Bakiye verileri Google Sheets kullanılmadan manuel güncellenir. | ALTINS1 alımı 2026-11-26: 5 adet × ₺67.36 = ₺336.80; Midas TL bakiyesinden düşüldü. | 2026-12-01: Yapı Kredi 30.569,60 TL borcu ödendi; Kasım yükümlülükleri kapatıldı, Aralık yeni dönem olarak başlatıldı. | Binance bakiyesi 130 USD olarak güncellendi.",
   "fxSource": "Döviz.com serbest piyasa",
   "fxUnitsNote": "Döviz hesapları para birimi miktarı olarak tutulur; TL karşılığı güncel kurlarla hesaplanır.",
   "depositBenchmark": {
