@@ -5,11 +5,11 @@
     "type": "stock",
     "qty": 14,
     "avgCost": 246.52,
-    "realCost": 329.5432,
-    "tlrefCostAdded": 83.0232,
-    "realCostUpdatedAt": "2026-12-10",
-    "dailyTlrefCostAdded": 0.2902,
-    "dailyTlrefCostUpdatedAt": "2026-12-10"
+    "realCost": 329.8336,
+    "tlrefCostAdded": 83.3136,
+    "realCostUpdatedAt": "2026-12-11",
+    "dailyTlrefCostAdded": 0.2904,
+    "dailyTlrefCostUpdatedAt": "2026-12-11"
   },
   {
     "symbol": "KARSN",
@@ -17,11 +17,11 @@
     "type": "stock",
     "qty": 888,
     "avgCost": 8.74,
-    "realCost": 9.4181,
-    "tlrefCostAdded": 0.6781,
-    "realCostUpdatedAt": "2026-12-10",
+    "realCost": 9.4264,
+    "tlrefCostAdded": 0.6864,
+    "realCostUpdatedAt": "2026-12-11",
     "dailyTlrefCostAdded": 0.0083,
-    "dailyTlrefCostUpdatedAt": "2026-12-10"
+    "dailyTlrefCostUpdatedAt": "2026-12-11"
   },
   {
     "symbol": "THYAO",
@@ -29,11 +29,11 @@
     "type": "stock",
     "qty": 65,
     "avgCost": 285.04,
-    "realCost": 351.7803,
-    "tlrefCostAdded": 66.7403,
-    "realCostUpdatedAt": "2026-12-10",
-    "dailyTlrefCostAdded": 0.3098,
-    "dailyTlrefCostUpdatedAt": "2026-12-10"
+    "realCost": 352.0903,
+    "tlrefCostAdded": 67.0503,
+    "realCostUpdatedAt": "2026-12-11",
+    "dailyTlrefCostAdded": 0.31,
+    "dailyTlrefCostUpdatedAt": "2026-12-11"
   },
   {
     "symbol": "CGCAM",
@@ -41,11 +41,11 @@
     "type": "stock",
     "qty": 758,
     "avgCost": 25.92,
-    "realCost": 30.2041,
-    "tlrefCostAdded": 4.2841,
-    "realCostUpdatedAt": "2026-12-10",
+    "realCost": 30.2307,
+    "tlrefCostAdded": 4.3107,
+    "realCostUpdatedAt": "2026-12-11",
     "dailyTlrefCostAdded": 0.0266,
-    "dailyTlrefCostUpdatedAt": "2026-12-10"
+    "dailyTlrefCostUpdatedAt": "2026-12-11"
   },
   {
     "symbol": "SISE",
@@ -53,11 +53,11 @@
     "type": "stock",
     "qty": 168,
     "avgCost": 39.94,
-    "realCost": 43.8919,
-    "tlrefCostAdded": 3.9519,
-    "realCostUpdatedAt": "2026-12-10",
+    "realCost": 43.9306,
+    "tlrefCostAdded": 3.9906,
+    "realCostUpdatedAt": "2026-12-11",
     "dailyTlrefCostAdded": 0.0387,
-    "dailyTlrefCostUpdatedAt": "2026-12-10"
+    "dailyTlrefCostUpdatedAt": "2026-12-11"
   },
   {
     "symbol": "ZPLIB.F",
@@ -65,11 +65,11 @@
     "type": "stock",
     "qty": 88,
     "avgCost": 177.99272727272725,
-    "realCost": 204.8315,
-    "tlrefCostAdded": 26.8387,
-    "realCostUpdatedAt": "2026-12-10",
-    "dailyTlrefCostAdded": 0.1804,
-    "dailyTlrefCostUpdatedAt": "2026-12-10",
+    "realCost": 205.012,
+    "tlrefCostAdded": 27.0193,
+    "realCostUpdatedAt": "2026-12-11",
+    "dailyTlrefCostAdded": 0.1805,
+    "dailyTlrefCostUpdatedAt": "2026-12-11",
     "lots": [
       {
         "qty": 83,
@@ -90,13 +90,13 @@
     "type": "gold_certificate",
     "qty": 30,
     "avgCost": 67.96833333333333,
-    "realCost": 68.8489,
-    "tlrefCostAdded": 0.8806,
+    "realCost": 68.9096,
+    "tlrefCostAdded": 0.9413,
     "purchaseDate": "2026-11-25",
     "realCostBaseDate": "2026-11-25",
-    "realCostUpdatedAt": "2026-12-10",
-    "dailyTlrefCostAdded": 0.0606,
-    "dailyTlrefCostUpdatedAt": "2026-12-10",
+    "realCostUpdatedAt": "2026-12-11",
+    "dailyTlrefCostAdded": 0.0607,
+    "dailyTlrefCostUpdatedAt": "2026-12-11",
     "lots": [
       {
         "qty": 20,
