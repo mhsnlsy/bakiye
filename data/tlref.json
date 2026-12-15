@@ -1,10 +1,10 @@
 {
   "source": "Borsa İstanbul TLREF",
   "sourceUrl": "https://www.borsaistanbul.com/endeksler/tlref",
-  "asOf": "2026-12-14",
-  "grossAnnualRate": 0.389916,
+  "asOf": "2026-12-15",
+  "grossAnnualRate": 0.389912,
   "stopaj": 0.175,
-  "netAnnualRate": 0.3216807,
+  "netAnnualRate": 0.32167739999999995,
   "startDate": "2025-08-24",
   "historical": [
     {
@@ -278,12 +278,16 @@
     {
       "date": "2026-12-14",
       "rate": 0.389916
+    },
+    {
+      "date": "2026-12-15",
+      "rate": 0.389912
     }
   ],
-  "updatedAt": "2026-12-15T10:48:38Z",
-  "fetchedAt": "2026-12-15T10:48:38Z",
+  "updatedAt": "2026-12-15T13:03:34Z",
+  "fetchedAt": "2026-12-15T13:03:34Z",
   "sourceDateBasis": "Borsa İstanbul TLREF tablosundaki #tlref-data satırının tarihi",
-  "sourceDate": "2026-12-14",
-  "todayAvailable": false,
+  "sourceDate": "2026-12-15",
+  "todayAvailable": true,
   "method": "Günlük net TLREF fırsat maliyeti; Borsa İstanbul'un yayımladığı brüt TLREF %17,5 stopaj sonrası netleştirilir ve günlük bileşiklenir."
 }
