@@ -312,6 +312,6 @@
   "fetchedAt": "2026-12-23T19:36:12Z",
   "sourceDateBasis": "Borsa İstanbul TLREF tablosundaki #tlref-data satırının tarihi",
   "sourceDate": "2026-12-23",
-  "todayAvailable": true,
+  "todayAvailable": false,
   "method": "Günlük net TLREF fırsat maliyeti; Borsa İstanbul'un yayımladığı brüt TLREF %17,5 stopaj sonrası netleştirilir ve günlük bileşiklenir."
 }
